@@ -731,6 +731,44 @@ const APP = "dd2";
 const HOSTED = !!window.DD_TRANSPORT;
 const PUBLIC_URL = "https://raw.githack.com/saeedgranfar-lgtm/Phone-Apps/deepening-duel/index.html";
 const CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+// Invite links (public version only): <page>#room=CODE opens a join page with the code filled in.
+function inviteCode() {
+  const m = /[#&]room=([A-Za-z0-9]{4})\b/.exec(location.hash || "");
+  return m ? m[1].toUpperCase() : "";
+}
+function inviteLink(code) { return location.href.split("#")[0] + "#room=" + code; }
+function clearInvite() { if (inviteCode()) try { history.replaceState(null, "", location.href.split("#")[0]); } catch (e) {} }
+async function copyText(text) {
+  try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); return true; } } catch (e) {}
+  try {
+    const ta = document.createElement("textarea"); ta.value = text; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, text.length);
+    const ok = document.execCommand("copy"); ta.remove(); return ok;
+  } catch (e) { return false; }
+}
+async function copyInvite() {
+  if (!NET) return;
+  const link = inviteLink(NET.code);
+  if (await copyText(link)) return toast("Invite link copied");
+  openModal(`<h2>Invite link</h2><p class="small muted">Copy this link and send it to your friends.</p>
+    <input class="field" id="inviteField" readonly value="${esc(link)}" style="font-size:14px">
+    <button class="btn btn-gold btn-block" data-act="closeModal">Done</button>`);
+  const f = $("#inviteField"); if (f) { f.focus(); f.select(); }
+}
+function inviteScreen(code) {
+  const nm = store.get("netName", "");
+  render(`
+    <button class="backlink" data-act="home">‹ Home</button>
+    <div class="card stack" style="text-align:center">
+      <div class="label" style="margin:0">You're invited to an online game</div>
+      <div class="bigcode">${esc(code)}</div>
+      <p class="small muted">Up to 4 players, each on their own phone. Everyone answers the same question at the same moment.</p>
+    </div>
+    <div><div class="label">Your name</div><input class="field" id="netName" maxlength="16" placeholder="Your name" value="${esc(nm)}" autocomplete="off"></div>
+    <button class="btn btn-gold btn-block" data-act="inviteJoin" data-code="${esc(code)}">Join game</button>
+    ${roomState === "ready" ? "" : `<p class="small muted">${roomState === "pending" ? "Connecting…" : "Couldn't load the online connection. Check your internet connection and reload the page."}</p>`}`);
+  if (!nm) { const f = $("#netName"); if (f) f.focus(); }
+}
 function onlineScreen() {
   if (roomState !== "ready") {
     render(`
@@ -757,7 +795,7 @@ function onlineScreen() {
       <input class="field code-input" id="joinCode" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters">
       <button class="btn btn-ghost btn-block" data-act="join">Join room</button>
     </div>
-    <p class="small dim">${HOSTED ? "Send your friends this page's link, then tell them the room code. No accounts needed." : `Friends need access to this game in Claude. For friends without Claude, use the <a href="${PUBLIC_URL}" target="_blank" rel="noopener" style="color:var(--gold)">public version</a>.`}</p>`);
+    <p class="small dim">${HOSTED ? "Host a room, then tap <b>Copy invite link</b> and send it to your friends. No accounts needed." : `Friends need access to this game in Claude. For friends without Claude, use the <a href="${PUBLIC_URL}" target="_blank" rel="noopener" style="color:var(--gold)">public version</a>.`}</p>`);
 }
 function netName() { const v = ($("#netName")?.value || "").trim(); if (v) store.set("netName", v); return v; }
 function netPeers() { return NET && NET.room ? NET.room.peers() : []; }
@@ -799,13 +837,14 @@ async function hostRoom() {
   hostPublish();
   hostLobby();
 }
-async function joinRoom() {
+async function joinRoom(codeArg) {
   const name = netName();
-  const code = ($("#joinCode")?.value || "").trim().toUpperCase();
+  const code = (typeof codeArg === "string" ? codeArg : ($("#joinCode")?.value || "")).trim().toUpperCase();
+  if (typeof codeArg === "string" && roomState !== "ready") return toast(roomState === "pending" ? "Still connecting, try again in a moment" : "Online connection unavailable");
   if (!name) return toast("Enter your name first");
   if (!/^[A-Z0-9]{4}$/.test(code)) return toast("Room codes have 4 characters");
   render(`<div class="gate"><div class="bigcode">${esc(code)}</div><h2>Connecting…</h2></div>`);
-  try { await netOpen(code, "player", name); } catch (e) { onlineScreen(); return toast("Couldn't connect: " + (e && (e.message || e.code) || "network error")); }
+  try { await netOpen(code, "player", name); } catch (e) { if (typeof codeArg === "string") inviteScreen(code); else onlineScreen(); return toast("Couldn't connect: " + (e && (e.message || e.code) || "network error")); }
   NET.room.presence({ app: APP, role: "player", name: clean(name), a: null }).catch(() => {});
   render(`<div class="gate"><div class="bigcode">${esc(code)}</div><h2>Looking for the host…</h2><p class="muted">Joining as <b>${esc(name)}</b>.</p><button class="btn btn-ghost" data-act="home">Cancel</button></div>`);
   NET.viewKey = "searching";
@@ -828,7 +867,9 @@ function hostLobby() {
     <div class="card stack" style="text-align:center">
       <div class="label" style="margin:0">Room code</div>
       <div class="bigcode" id="code">${esc(NET.code)}</div>
-      <p class="small muted">${HOSTED ? "Friends open this same link" : "Friends open this game"}, tap <b>Online Room</b>, and enter the code.</p>
+      ${HOSTED ? `<button class="btn btn-gold btn-block" data-act="copyInvite">Copy invite link</button>
+      <p class="small muted">Send the link to your friends. They enter their name, tap <b>Join game</b> and arrive here in the room. They can also open this page, tap <b>Online Room</b> and enter the code.</p>`
+      : `<p class="small muted">Friends open this game, tap <b>Online Room</b>, and enter the code.</p>`}
     </div>
     <div><div class="label" id="lobbyCount">Players (${Math.min(players.length + 1, 4)}/4)</div>
       <div class="table" id="lobbyList">${lobbyRows()}</div></div>
@@ -1032,7 +1073,7 @@ function spectate(st) {
 
 /* ================= actions ================= */
 const ACT = {
-  home: () => { closeModal(); home(); },
+  home: () => { closeModal(); clearInvite(); home(); },
   rules: rulesModal, sources: sourcesModal, closeModal,
   setup: d => setup(d.mode),
   count: d => { readNames(); SETUP.count = +d.n; setup(); },
@@ -1053,7 +1094,9 @@ const ACT = {
   quit: () => openModal(`<h3>Quit this game?</h3><p class="muted">Scores so far will be lost.</p><div class="row"><button class="btn btn-ghost grow" data-act="closeModal">Keep playing</button><button class="btn btn-gold grow" data-act="home">Quit</button></div>`),
   review, backFinal: () => finalScreen(LAST.players, LAST.seq, LAST.kind, LAST.opts),
   again: () => { if (!G) return home(); SETUP.diff = G.diff; SETUP.relaxed = G.relaxed; SETUP.cats = G.cats; SETUP.age = G.age; setupMode = G.mode; startLocal(); },
-  online: onlineScreen, host: hostRoom, join: joinRoom,
+  online: onlineScreen, host: hostRoom, join: () => joinRoom(),
+  copyInvite: () => copyInvite(),
+  inviteJoin: d => joinRoom(d.code),
   ndiff: d => { NET.cfg.diff = d.k; hostLobby(); },
   nlen: d => { NET.cfg.n = +d.n; hostLobby(); },
   nrelaxed: () => { NET.cfg.relaxed = !NET.cfg.relaxed; hostLobby(); },
@@ -1063,7 +1106,7 @@ const ACT = {
 app.addEventListener("click", e => { const b = e.target.closest("[data-act]"); if (!b || b.disabled) return; const f = ACT[b.dataset.act]; if (f) f(b.dataset, b); });
 modal.addEventListener("click", e => { const b = e.target.closest("[data-act]"); if (!b) return; const f = ACT[b.dataset.act]; if (f) f(b.dataset, b); });
 document.addEventListener("keydown", e => {
-  if (e.target.matches("input")) { if (e.key === "Enter") { if (e.target.id === "joinCode") joinRoom(); } return; }
+  if (e.target.matches("input")) { if (e.key === "Enter") { if (e.target.id === "joinCode") joinRoom(); else if (e.target.id === "netName" && $('[data-act="inviteJoin"]')) $('[data-act="inviteJoin"]').click(); } return; }
   const k = e.key.toUpperCase(); const i = LET.indexOf(k);
   const live = CURQ && $("#opts") && !$("#opts").classList.contains("locked");
   if (i >= 0 && live) { const b = document.querySelectorAll("#opts .opt")[i]; if (b && !b.classList.contains("gone")) b.click(); }
@@ -1079,7 +1122,13 @@ home();
   Promise.resolve().then(() => cl.use("room")).then(r => { ROOM = r || null; roomState = r ? "ready" : "none"; refreshHome(); })
     .catch(() => { roomState = "none"; refreshHome(); });
 })();
-function refreshHome() { if (!G && !NET && app.querySelector(".brand")) home(); }
+function refreshHome() {
+  if (G || NET) return;
+  const ic = HOSTED ? inviteCode() : "";
+  if (ic) { const nm = $("#netName") ? $("#netName").value : null; inviteScreen(ic); if (nm != null && $("#netName")) $("#netName").value = nm; return; }
+  if (app.querySelector(".brand")) home();
+}
+window.addEventListener("hashchange", () => { if (!G && !NET && HOSTED && inviteCode()) inviteScreen(inviteCode()); });
 </script>
 </body>
 </html>
