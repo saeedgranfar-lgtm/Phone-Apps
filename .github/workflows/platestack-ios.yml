@@ -3,6 +3,8 @@ on:
   push:
     branches: [platestack-ios]
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: macos-latest
@@ -34,9 +36,15 @@ jobs:
           xcrun simctl boot "$DEV"; xcrun simctl bootstatus "$DEV" -b
           xcrun simctl install "$DEV" "$APP"
           xcrun simctl launch "$DEV" com.platestack.game
-          mkdir -p shots; sleep 25; xcrun simctl io "$DEV" screenshot shots/1-launch.png
+          mkdir -p shots; sleep 20; xcrun simctl io "$DEV" screenshot shots/1-launch.png
           sleep 10; xcrun simctl io "$DEV" screenshot shots/2-later.png
           cd build-xcodeproj/Build/Products/*-iphonesimulator && zip -qr "$GITHUB_WORKSPACE/platestack-ios/Platestack-simulator-app.zip" Platestack.app
+      - name: Publish the screenshots to the platestack-ios-results branch
+        working-directory: platestack-ios
+        run: |
+          mkdir -p /tmp/res && for f in shots/*.png; do sips -s format jpeg -s formatOptions 70 -Z 1400 "$f" --out "/tmp/res/$(basename "${f%.png}").jpg" >/dev/null; done
+          cd /tmp/res && git init -q -b platestack-ios-results && git add . && git -c user.name="github-actions" -c user.email="actions@github.com" commit -q -m "Simulator screenshots for $GITHUB_SHA"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" platestack-ios-results
       - uses: actions/upload-artifact@v4
         if: always()
         with:
