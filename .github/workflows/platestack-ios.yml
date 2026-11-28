@@ -1,0 +1,47 @@
+name: Platestack iOS build check
+on:
+  push:
+    branches: [platestack-ios]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode version
+        run: xcodebuild -version
+      - name: Build the Swift Playgrounds package as-is
+        id: swiftpm
+        continue-on-error: true
+        working-directory: platestack-ios/Platestack.swiftpm
+        run: |
+          set -o pipefail
+          xcodebuild -list || true
+          xcodebuild -scheme Platestack -destination 'generic/platform=iOS Simulator' -derivedDataPath ../build-swiftpm CODE_SIGNING_ALLOWED=NO build 2>&1 | tee ../swiftpm.log | grep -E "error|warning: unre|BUILD|\*\*" | tail -60
+      - name: Build as a regular Xcode project (XcodeGen)
+        working-directory: platestack-ios
+        run: |
+          set -o pipefail
+          brew install xcodegen >/dev/null 2>&1 || true
+          xcodegen generate
+          xcodebuild -project Platestack.xcodeproj -scheme Platestack -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build-xcodeproj CODE_SIGNING_ALLOWED=NO build 2>&1 | tee xcodeproj.log | grep -E "error|BUILD|\*\*" | tail -60
+      - name: Run it in the simulator and take screenshots
+        working-directory: platestack-ios
+        run: |
+          APP=$(find build-xcodeproj -name "Platestack.app" -path "*iphonesimulator*" | head -1); echo "app: $APP"; du -sh "$APP"
+          DEV=$(xcrun simctl list devices available | grep -E "iPhone 1[5-9]" | head -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/'); echo "simulator: $DEV"
+          xcrun simctl boot "$DEV"; xcrun simctl bootstatus "$DEV" -b
+          xcrun simctl install "$DEV" "$APP"
+          xcrun simctl launch "$DEV" com.platestack.game
+          mkdir -p shots; sleep 25; xcrun simctl io "$DEV" screenshot shots/1-launch.png
+          sleep 10; xcrun simctl io "$DEV" screenshot shots/2-later.png
+          cd build-xcodeproj/Build/Products/*-iphonesimulator && zip -qr "$GITHUB_WORKSPACE/platestack-ios/Platestack-simulator-app.zip" Platestack.app
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: platestack-ios-check
+          path: |
+            platestack-ios/*.log
+            platestack-ios/shots
+            platestack-ios/Platestack-simulator-app.zip

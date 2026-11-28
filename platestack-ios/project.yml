@@ -1,0 +1,29 @@
+# Fallback Xcode project (made with XcodeGen) for the same sources as Platestack.swiftpm
+name: Platestack
+options:
+  bundleIdPrefix: com.platestack
+  deploymentTarget:
+    iOS: "16.0"
+targets:
+  Platestack:
+    type: application
+    platform: iOS
+    sources:
+      - path: Platestack.swiftpm/PlatestackApp.swift
+      - path: Platestack.swiftpm/GameView.swift
+      - path: Platestack.swiftpm/Assets.xcassets
+      - path: Platestack.swiftpm/Resources/index.html
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.platestack.game
+        MARKETING_VERSION: "1.23"
+        CURRENT_PROJECT_VERSION: "28"
+        GENERATE_INFOPLIST_FILE: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_UIStatusBarHidden: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Platestack
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SWIFT_VERSION: "5.0"
