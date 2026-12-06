@@ -1,6 +1,6 @@
 # AMBUSH – Privacy Policy
 
-**Developer:** Saeed Granfar
+**Developer:** PNG Fishing Tackle
 **Contact:** saeedgranfar@gmail.com
 **Effective date:** 6 December 2026
 
