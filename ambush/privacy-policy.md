@@ -6,11 +6,11 @@
 
 ## Summary
 
-Ambush is a fishing game that runs on your device. Your first 3 catches are free. After that you can unlock the full game once, through Google Play, either with ads or without ads. There is no sign-up. The game uses the internet for four things: purchases through Google Play, ads (only in the version with ads), crash reports that help us fix problems, and the worldwide leaderboard, if you choose to join it. We do not sell any information. Apart from the ads described below, we do not use it for advertising.
+Ambush is a fishing game that runs on your device. It is free to play, with an ad after each catch, and one purchase through Google Play removes the ads. There is no sign-up. The game uses the internet for four things: ads (unless you have removed them), purchases through Google Play, crash reports that help us fix problems, and the worldwide leaderboard, if you choose to join it. We do not sell any information. Apart from the ads described below, we do not use it for advertising.
 
 ## Information kept on your device
 
-Your catches, records, fishing time, settings, the number of free catches used and the version you unlocked are saved on your device. They stay there unless you join the worldwide leaderboard, which sends your totals as described below. Android may include them in your device backup, according to your own backup settings. Uninstalling the game or clearing its data removes them from the device.
+Your catches, records, fishing time, settings and whether you have removed the ads are saved on your device. They stay there unless you join the worldwide leaderboard, which sends your totals as described below. Android may include them in your device backup, according to your own backup settings. Uninstalling the game or clearing its data removes them from the device.
 
 ## Crash and error reports
 
@@ -44,9 +44,9 @@ To protect the leaderboard from fake scores, the game uses Firebase App Check wi
 
 Purchases are made through Google Play and handled by Google. We do not receive your name, card or bank details. The game asks Google Play only which Ambush items your Google account owns, so it can unlock them, also after a reinstall or on a new device. Google's privacy policy applies to the payment: https://policies.google.com/privacy
 
-## Ads (only in the version with ads)
+## Ads (unless you remove them)
 
-If you unlock the version with ads, the game shows a full-screen ad from Google AdMob each time you leave a catch's result screen. To show ads, measure them and prevent fraud, Google's ads software collects:
+Unless you have removed the ads, the game shows a full-screen ad from Google AdMob each time you leave a catch's result screen. To show ads, measure them and prevent fraud, Google's ads software collects:
 
 - your device's IP address, from which a general location can be estimated
 - your Android advertising ID and app set ID
@@ -55,7 +55,7 @@ If you unlock the version with ads, the game shows a full-screen ad from Google 
 
 Google may use this information to personalise the ads you see, depending on your choices. In the European Economic Area, the United Kingdom and Switzerland, the game asks for your consent first using Google's consent form. You can change your choice at any time under **Remove ads → Ad privacy choices** in the game. Anywhere, you can reset or delete your advertising ID, or opt out of personalised ads, in your device's settings. How Google uses information from apps that use its services: https://policies.google.com/technologies/partner-sites
 
-Players in the free trial, and players who unlocked the version without ads, are not shown ads, and the ads software does not run for them.
+Players who have removed the ads are not shown ads, and the ads software does not run for them.
 
 ## Motion sensors and vibration
 
@@ -67,7 +67,7 @@ If you choose to save or share a catch photo or replay, the file is created on y
 
 ## Who processes the information
 
-Google processes crash reports and leaderboard entries for us as a service provider through Firebase. Its privacy information is at https://firebase.google.com/support/privacy. Google also handles purchases (Google Play) and, in the version with ads, the ads (Google AdMob), as described above. We do not share the information with anyone else.
+Google processes crash reports and leaderboard entries for us as a service provider through Firebase. Its privacy information is at https://firebase.google.com/support/privacy. Google also handles purchases (Google Play) and the ads (Google AdMob), as described above. We do not share the information with anyone else.
 
 ## Security
 
