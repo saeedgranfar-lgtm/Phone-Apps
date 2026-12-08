@@ -1,7 +1,7 @@
 # Ambush – Privacy Policy
 
 **Developer:** PNG Fishing Tackle  
-**Contact:** saeedgranfar@gmail.com  
+**Contact:** pngtackle@gmail.com  
 **Effective date:** 8 December 2026
 
 ## Summary
@@ -81,4 +81,4 @@ If this policy changes, the updated version will be posted on this page with a n
 
 ## Contact
 
-Questions about this policy, or requests to delete your leaderboard entry, can be sent to saeedgranfar@gmail.com.
+Questions about this policy, or requests to delete your leaderboard entry, can be sent to pngtackle@gmail.com.
