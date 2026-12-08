@@ -36,6 +36,8 @@ This is stored with Google Cloud Firestore (Firebase). Your nickname and scores 
 
 To protect the leaderboard from fake scores, the game uses Firebase App Check with Google Play Integrity. This lets the leaderboard confirm that a request comes from a genuine copy of the game. We receive only the result of that check.
 
+**Blocking and reporting:** tap a nickname on the leaderboard to block it or report it. Blocking hides that player on your device only; nothing is sent. A report sends us the reported nickname, that player's random identifier, your random identifier and the time, and also hides the player on your device. We use reports only to review nicknames, and we may remove a player from the leaderboard and stop them rejoining it.
+
 **Leaving the leaderboard:** tap **Leave** on the Records screen. Your entry is deleted from the leaderboard straight away. You can also email us your nickname, and we will delete it for you.
 
 ## Purchases
