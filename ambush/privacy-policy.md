@@ -1,6 +1,6 @@
 # Ambush – Privacy Policy
 
-**Developer:** PNG Fishing Tackle  
+**Developer:** PNG Fishing Tackle (Google Play developer account: TECHHEAD)  
 **Contact:** pngtackle@gmail.com  
 **Effective date:** 8 December 2026
 
