@@ -17,8 +17,8 @@ let package = Package(
             targets: ["AppModule"],
             bundleIdentifier: "com.platestack.game",
             teamIdentifier: "",
-            displayVersion: "1.23",
-            bundleVersion: "28",
+            displayVersion: "1.24",
+            bundleVersion: "29",
             appIcon: .asset("AppIcon"),
             accentColor: .presetColor(.orange),
             supportedDeviceFamilies: [
