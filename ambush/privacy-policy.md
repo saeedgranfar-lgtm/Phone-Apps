@@ -2,11 +2,11 @@
 
 **Developer:** PNG Fishing Tackle (Google Play developer account: TECHHEAD)  
 **Contact:** pngtackle@gmail.com  
-**Effective date:** 8 December 2026
+**Effective date:** 25 December 2026
 
 ## Summary
 
-Ambush is a fishing game that runs on your device. It is free to play, with an ad after each catch, and one purchase through Google Play removes the ads. There is no sign-up. The game uses the internet for four things: ads (unless you have removed them), purchases through Google Play, crash reports that help us fix problems, and the worldwide leaderboard, if you choose to join it. We do not sell any information. Apart from the ads described below, we do not use it for advertising.
+Ambush is a fishing game that runs on your device. It is free to play, with ads, and one purchase through Google Play unlocks the full version, which has no ads. There is no sign-up. The game uses the internet for four things: ads (unless you have removed them), purchases through Google Play, crash reports that help us fix problems, and the worldwide leaderboard, if you choose to join it. We do not sell any information. Apart from the ads described below, we do not use it for advertising.
 
 ## Information kept on your device
 
@@ -46,14 +46,14 @@ Purchases are made through Google Play and handled by Google. We do not receive 
 
 ## Ads (unless you remove them)
 
-Unless you have removed the ads, the game shows a full-screen ad from Google AdMob each time you leave a catch's result screen. To show ads, measure them and prevent fraud, Google's ads software collects:
+Unless you have removed the ads, the game shows full-screen ads from Google AdMob: when you leave a catch's result screen, and from time to time when you change fishing spot or open the tackle box. To show ads, measure them and prevent fraud, Google's ads software collects:
 
 - your device's IP address, from which a general location can be estimated
 - your Android advertising ID and app set ID
 - your interactions with the ads, such as views and taps
 - diagnostic information about the ads software and its performance
 
-Google may use this information to personalise the ads you see, depending on your choices. In the European Economic Area, the United Kingdom and Switzerland, the game asks for your consent first using Google's consent form. You can change your choice at any time under **Remove ads → Ad privacy choices** in the game. Anywhere, you can reset or delete your advertising ID, or opt out of personalised ads, in your device's settings. How Google uses information from apps that use its services: https://policies.google.com/technologies/partner-sites
+Google may use this information to personalise the ads you see, depending on your choices. In the European Economic Area, the United Kingdom and Switzerland, the game asks for your consent first using Google's consent form. You can change your choice at any time under **Full version → Ad privacy choices** in the game. Anywhere, you can reset or delete your advertising ID, or opt out of personalised ads, in your device's settings. How Google uses information from apps that use its services: https://policies.google.com/technologies/partner-sites
 
 Players who have removed the ads are not shown ads, and the ads software does not run for them.
 
