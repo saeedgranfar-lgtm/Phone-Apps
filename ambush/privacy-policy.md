@@ -6,11 +6,11 @@
 
 ## Summary
 
-Ambush is a fishing game that runs on your device. It is free to play, with ads, and one purchase through Google Play unlocks the full version, which has no ads. There is no sign-up. The game uses the internet for four things: ads (unless you have removed them), purchases through Google Play, crash reports that help us fix problems, and the worldwide leaderboard, if you choose to join it. We do not sell any information. Apart from the ads described below, we do not use it for advertising.
+Ambush is a fishing game that runs on your device. It is free to play, with ads, and one purchase through Google Play unlocks the full version, which has no ads. There is no sign-up. The game uses the internet for four things: ads (unless you have removed them), purchases through Google Play, crash reports that help us fix problems, and the worldwide leaderboard, if you choose to join it, with its shared list of giant fish. We do not sell any information. Apart from the ads described below, we do not use it for advertising.
 
 ## Information kept on your device
 
-Your catches, records, fishing time, settings and whether you have removed the ads are saved on your device. They stay there unless you join the worldwide leaderboard, which sends your totals as described below. Android may include them in your device backup, according to your own backup settings. Uninstalling the game or clearing its data removes them from the device.
+Your catches, records, fishing time, settings and whether you have removed the ads are saved on your device. They stay there unless you join the worldwide leaderboard, which sends your totals, or land a giant fish, both as described below. Android may include them in your device backup, according to your own backup settings. Uninstalling the game or clearing its data removes them from the device.
 
 ## Crash and error reports
 
@@ -25,10 +25,10 @@ Reports do not contain your name, contacts, location or files. We use them only 
 
 ## Worldwide leaderboard (optional)
 
-Nothing is sent to the leaderboard unless you join it from the Records screen. If you join, we store:
+Nothing is sent to the leaderboard unless you join it, apart from giant fish (see below). If you join, we store:
 
 - the nickname you choose
-- your biggest barramundi and the lure it took, your number of fish caught, your number of metre-plus fish and your fish per hour
+- your biggest barramundi and the lure it took, your number of fish caught, your number of metre-plus fish, your fish per hour and your score in the current weekly event
 - the platform (Android) and the time of your last update
 - a random identifier created for the game when you join. This is not your Google account, email address or phone number.
 
@@ -36,9 +36,11 @@ This is stored with Google Cloud Firestore (Firebase). Your nickname and scores 
 
 To protect the leaderboard from fake scores, the game uses Firebase App Check with Google Play Integrity. This lets the leaderboard confirm that a request comes from a genuine copy of the game. We receive only the result of that check.
 
+**Giant fish:** when you land a fish of 131 cm or more, the game adds it to a list shared with all players, even if you have not joined the leaderboard. We store its length, how many times that size has been landed, the time, a random identifier created for the game and, if you have joined, your nickname. The first player to land each size can give that fish a name, which all players can see.
+
 **Blocking and reporting:** tap a nickname on the leaderboard to block it or report it. Blocking hides that player on your device only; nothing is sent. A report sends us the reported nickname, that player's random identifier, your random identifier and the time, and also hides the player on your device. We use reports only to review nicknames, and we may remove a player from the leaderboard and stop them rejoining it.
 
-**Leaving the leaderboard:** tap **Leave** on the Records screen. Your entry is deleted from the leaderboard straight away. You can also email us your nickname, and we will delete it for you.
+**Leaving the leaderboard:** tap **Leave** on the Records screen. Your entry is deleted from the leaderboard straight away. You can also email us your nickname, and we will delete it for you. Records of giant fish stay on the shared list. To have your nickname or the name you gave a fish removed from it, email us.
 
 ## Purchases
 
