@@ -10,6 +10,9 @@ and a share helper.
 
 | Folder | Contents |
 |---|---|
+| `game/index-1.32.html`, `game/index-1.33.html` | The built game pages from the published 1.32 bundle and from 1.33 (with music). These are the current game; edit these. |
+| `releases/Platestack-1.33.aab` | The latest signed bundle, the starting point for the next release. |
+| `android-1.33-decompiled/` | The current Android code, decompiled from the published bundle, for reference. |
 | `game/template-1.28.html` | Game source from around version 1.27–1.28 (before the 1.29–1.32 audio, clip and falling-plate changes). Asset placeholders like `{{SCENE}}` are filled in by the build. |
 | `game/build-early.py` | An early version of the build script that inlines the assets. |
 | `android-1.23/` | Android project as of 1.23 (Nov 2026). Older than the published app: 1.27+ added AdMob, rewarded ads, achievements and the share provider. |
@@ -40,4 +43,4 @@ unless you ask Google Play for an upload-key reset.
 - 1.29 (34) — audio lead, separate crowd path.
 - 1.28 (33) — live AdMob ads.
 - 1.27 (32) — party mode, daily challenge, tips shop, achievements, events, crash sharing, rewarded ads.
-- 1.33 (38) — background music, music button and volume slider, quieter crowd. In progress.
+- 1.33 (38) — background music (Italianate Waltz) with a ♪ on/off button and volume slider, crowd turned down by half. Built from 1.32; bundle in `releases/`.
