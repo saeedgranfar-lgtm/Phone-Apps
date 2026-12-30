@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Google Play Games Services.
+     Replace the four values with the ones from Play Console > Play Games Services > Setup and management >
+     Configuration (project ID) and > Leaderboards (the ID shown beside each leaderboard).
+     While game_services_project_id is 0 the app runs exactly as before, with no Play Games connection. -->
+<resources>
+    <string name="game_services_project_id" translatable="false">0</string>
+    <string name="leaderboard_wallet" translatable="false">REPLACE</string>
+    <string name="leaderboard_highest_tower" translatable="false">REPLACE</string>
+    <string name="leaderboard_plates_broken" translatable="false">REPLACE</string>
+</resources>

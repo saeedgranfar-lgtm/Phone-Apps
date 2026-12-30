@@ -1,0 +1,52 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.platestack.game'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'com.platestack.game'
+        minSdk 24
+        targetSdk 36
+        versionCode 28
+        versionName '1.23'
+        // -PsimShop builds a test copy in which the Unlock button unlocks without Google Play (never upload that one)
+        buildConfigField 'boolean', 'SIM_SHOP', project.hasProperty('simShop') ? 'true' : 'false'
+    }
+    buildFeatures {
+        buildConfig true
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    signingConfigs {
+        // The upload key is NOT in this repo (it is public). Put platestack.keystore in app/ and its
+        // passwords in keystore.properties (storePassword=..., keyPassword=...) next to settings.gradle.
+        platestack {
+            def kp = new Properties()
+            def f = rootProject.file('keystore.properties')
+            if (f.exists()) f.withInputStream { kp.load(it) }
+            storeFile file('platestack.keystore')
+            storePassword kp.getProperty('storePassword', '')
+            keyAlias 'platestack'
+            keyPassword kp.getProperty('keyPassword', '')
+        }
+    }
+    buildTypes {
+        debug { signingConfig signingConfigs.platestack }
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.platestack
+        }
+    }
+}
+
+dependencies {
+    // Google Play Games Services v2: sign-in and leaderboards
+    implementation 'com.google.android.gms:play-services-games-v2:21.0.0'
+    // Google Play Billing: the one-time "unlock_waiters" purchase
+    implementation 'com.android.billingclient:billing:8.3.0'
+}

@@ -1,0 +1,7 @@
+# signing keys and their passwords never go in this public repo
+*.keystore
+*.jks
+keystore.properties
+local.properties
+build/
+.gradle/

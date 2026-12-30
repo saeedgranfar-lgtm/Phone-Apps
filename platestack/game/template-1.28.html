@@ -1,0 +1,1409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#140d09">
+<title>Platestack</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#0b0705;overflow:hidden;touch-action:none;
+  user-select:none;-webkit-user-select:none;color:#f7efe0;
+  font-family:Georgia,"Times New Roman",serif}
+#stage{position:fixed;top:0;bottom:0;left:50%;transform:translateX(-50%);
+  width:min(100vw,62vh);overflow:hidden;background:#140d09}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.layer{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;
+  text-align:center;padding:6% 7%;transition:opacity .35s}
+.hidden{opacity:0;pointer-events:none}
+#title{background:#140d09 center 30%/cover no-repeat;justify-content:flex-end}
+#title::before{content:"";position:absolute;inset:0;
+  background:linear-gradient(180deg,rgba(15,9,6,.55) 0%,rgba(15,9,6,0) 22%,rgba(15,9,6,0) 48%,rgba(15,9,6,.93) 78%)}
+#title>*{position:relative}
+h1{margin:0;font-weight:400;font-size:10.5vw;font-size:min(10.5vw,6.5vh);letter-spacing:.14em;
+  text-indent:.14em;line-height:1;text-shadow:0 2px 18px rgba(0,0,0,.7)}
+h1 b{font-weight:400;color:#e9b872}
+.rule{width:44%;height:1px;background:#e9b872;opacity:.7;margin:3.2% 0}
+.sub{font-style:italic;font-size:min(4.4vw,2.7vh);line-height:1.45;opacity:.92;max-width:22em}
+button{font:inherit;font-size:min(5.2vw,3.2vh);letter-spacing:.2em;text-indent:.2em;text-transform:uppercase;
+  color:#1b120c;background:#f7efe0;border:0;border-radius:999px;padding:.85em 2.4em;margin-top:6%;
+  box-shadow:0 6px 24px rgba(0,0,0,.5);cursor:pointer}
+button:active{transform:scale(.97);background:#e9b872}
+.best{margin-top:4%;font-size:min(3.6vw,2.2vh);letter-spacing:.18em;text-transform:uppercase;opacity:.7;min-height:1.2em}
+#hud{justify-content:flex-start;pointer-events:none;padding-top:max(5%,env(safe-area-inset-top))}
+#count{font-size:min(19vw,11.5vh);line-height:1;text-shadow:0 3px 16px rgba(0,0,0,.75)}
+#count.pop{animation:pop .28s ease-out}
+@keyframes pop{0%{transform:scale(1.28)}100%{transform:scale(1)}}
+.lab{font-size:min(3.3vw,2vh);letter-spacing:.34em;text-indent:.34em;text-transform:uppercase;
+  text-shadow:0 1px 8px rgba(0,0,0,.9);opacity:.9}
+#stage.hint-top #hint{bottom:auto;top:23%}
+#hint{position:absolute;left:8%;right:8%;bottom:18%;font-style:italic;font-size:min(4.6vw,2.8vh);
+  line-height:1.4;text-shadow:0 2px 12px rgba(0,0,0,.95);transition:opacity .4s}
+#over{justify-content:center;background:rgba(15,9,6,.72)}
+#over .big{font-size:min(26vw,16vh);line-height:1}
+#over h2{margin:0 0 2%;font-weight:400;font-size:min(8vw,5vh);letter-spacing:.3em;text-indent:.3em;color:#e9b872}
+#mode{position:absolute;z-index:5;top:max(2.2%,env(safe-area-inset-top));right:3%;margin:0;
+  font-size:min(2.2vw,1.3vh);letter-spacing:.14em;text-indent:0;padding:.45em .8em .45em .7em;
+  color:#f7efe0;background:rgba(15,9,6,.55);border:1px solid rgba(247,239,224,.45);box-shadow:none;
+  display:flex;align-items:center;gap:.55em}
+#mode::after{content:"";position:absolute;inset:-14px -10px -16px -18px}
+#mode:active{transform:none;background:rgba(15,9,6,.75)}
+#mode i{width:.7em;height:.7em;border-radius:50%;background:#e9b872;box-shadow:0 0 6px #e9b872}
+#mode.off i{background:transparent;box-shadow:none;border:1px solid rgba(247,239,224,.6)}
+#chars{display:flex;gap:4%;justify-content:center;width:100%;margin-top:4%}
+#chars .ch,#chars .nm{display:none}
+#extras{display:flex;gap:1.6em;justify-content:center;margin-top:2.2%}
+#extras .txt{font-size:min(3vw,1.8vh);opacity:.75}
+#chars .card{width:auto;flex-direction:row;gap:1.1em;align-items:baseline;justify-content:center}
+.card{width:34%;display:flex;flex-direction:column;align-items:center}
+.card .nm{margin-top:9%;font-size:min(3.7vw,2.25vh);letter-spacing:.04em;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.6}
+.card.on .nm{opacity:1}
+.card .wl{font-size:min(4.2vw,2.55vh);line-height:1.3}
+.card .bs{font-size:min(2.6vw,1.6vh);letter-spacing:.16em;text-transform:uppercase;opacity:.6;min-height:1.3em}
+.card.locked button.ch{filter:grayscale(1) brightness(.55);opacity:.8;position:relative}
+.card .lock{display:none}
+.card.locked .lock{display:flex;position:absolute;inset:0;align-items:center;justify-content:center}
+.card.locked .lock svg{width:34%;height:34%;fill:#f7efe0;filter:drop-shadow(0 2px 6px rgba(0,0,0,.8))}
+.card.locked .wl{color:#e9b872;text-decoration:underline;text-underline-offset:.2em}
+.pos{color:#9fd39a}.neg{color:#f0a08a}
+#who{display:flex;align-items:center;justify-content:center;gap:4%;width:100%;margin-top:4%}
+#pname{font:inherit;font-size:min(4.2vw,2.55vh);color:#f7efe0;background:rgba(15,9,6,.55);border:1px solid rgba(247,239,224,.45);
+  border-radius:999px;padding:.5em 1em;width:54%;text-align:center;outline:none;user-select:text;-webkit-user-select:text;touch-action:auto}
+#pname:focus{border-color:#e9b872}
+button.txt{font-size:min(3.2vw,1.95vh);letter-spacing:.14em;text-indent:0;padding:.6em .4em;margin:0;color:#f7efe0;background:none;box-shadow:none;
+  border-radius:0;text-decoration:underline;text-underline-offset:.25em;opacity:.75}
+button.txt:active{transform:none;background:none;color:#e9b872}
+#tl{position:absolute;z-index:6;top:max(2.2%,env(safe-area-inset-top));left:3%;display:flex;gap:.55em;font-size:min(2.9vw,1.75vh)}
+button.mini{width:2.9em;height:2.9em;padding:0;margin:0;font-size:inherit;border-radius:50%;color:#f7efe0;background:rgba(15,9,6,.55);
+  border:1px solid rgba(247,239,224,.45);box-shadow:none;display:flex;align-items:center;justify-content:center;position:relative}
+button.mini::after{content:"";position:absolute;inset:-9px}
+button.mini:active{transform:none;background:rgba(15,9,6,.8)}
+button.mini svg{width:46%;height:46%;fill:currentColor}
+#wallet{position:absolute;z-index:6;left:3%;bottom:max(2.2%,env(safe-area-inset-bottom));padding:.45em .9em;border-radius:999px;
+  background:rgba(15,9,6,.6);border:1px solid rgba(247,239,224,.3);font-size:min(3.4vw,2.05vh);display:flex;gap:.6em;align-items:baseline;pointer-events:none}
+#wallet span{opacity:.75;max-width:9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#wallet b{font-weight:400;font-size:1.15em}
+#lb{position:absolute;z-index:6;right:3%;bottom:max(2.2%,env(safe-area-inset-bottom));margin:0;padding:.45em .9em;border-radius:999px;
+  background:rgba(15,9,6,.6);border:1px solid rgba(247,239,224,.3);box-shadow:none;color:#f7efe0;font-size:min(3.4vw,2.05vh);
+  letter-spacing:.04em;text-indent:0;text-transform:none;display:flex;gap:.55em;align-items:center}
+#lb::after{content:"";position:absolute;inset:-10px}
+#lb:active{transform:none;background:rgba(15,9,6,.85)}
+#lb svg{width:1.05em;height:1.05em;fill:#e9b872}
+#stage[data-ui="title"] #tl,#stage[data-ui="title"] #wallet,#stage[data-ui="title"] #lb{display:none}
+#board{justify-content:center;background:rgba(15,9,6,.97);z-index:9}
+#board h2{margin:0 0 4%;font-weight:400;font-size:min(6.4vw,4vh);letter-spacing:.26em;text-indent:.26em;color:#e9b872}
+#tabs{display:flex;width:100%;border:1px solid rgba(247,239,224,.35);border-radius:999px;overflow:hidden}
+#tabs button{flex:1;margin:0;padding:.75em .2em;font-size:min(2.9vw,1.8vh);letter-spacing:.1em;text-indent:0;border-radius:0;background:none;color:#f7efe0;box-shadow:none;opacity:.7}
+#tabs button.on{background:#f7efe0;color:#1b120c;opacity:1}
+#tabs button:active{transform:none}
+#rows{width:100%;margin-top:5%;min-height:22%}
+#rows .r{display:flex;align-items:baseline;gap:.8em;padding:.7em .3em;border-bottom:1px solid rgba(247,239,224,.14);font-size:min(4.6vw,2.8vh)}
+#rows .r i{font-style:normal;width:1.6em;text-align:left;opacity:.6;font-size:.8em}
+#rows .r span{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#rows .r.me span{color:#e9b872}
+#board .note{font-style:italic;font-size:min(3.4vw,2.1vh);opacity:.7;margin-top:4%;line-height:1.4}
+#stage:not([data-ui="play"]) #bpause{display:none}
+#paused{justify-content:center;background:rgba(15,9,6,.72);z-index:5}
+#paused h2{margin:0;font-weight:400;font-size:min(8vw,5vh);letter-spacing:.3em;text-indent:.3em;color:#e9b872}
+#modal{justify-content:center;background:rgba(15,9,6,.82);z-index:10}
+#modal .box{width:100%;padding:8% 6%;border:1px solid rgba(233,184,114,.5);border-radius:18px;background:#1b120c}
+#modal .q{font-size:min(5.4vw,3.3vh);line-height:1.3}
+#modal .d{font-style:italic;font-size:min(3.9vw,2.4vh);opacity:.85;margin-top:.6em;line-height:1.4}
+#modal .row{display:flex;gap:5%;justify-content:center;margin-top:7%}
+#modal .row button{margin:0;font-size:min(4vw,2.45vh);padding:.8em 1.5em}
+#modal .row .ghost{background:none;color:#f7efe0;border:1px solid rgba(247,239,224,.5);box-shadow:none}
+.pick{font-size:min(3.1vw,1.9vh);letter-spacing:.3em;text-indent:.3em;text-transform:uppercase;opacity:.75;margin-top:5%}
+button.ch{width:74%;aspect-ratio:1;padding:0;margin:0;border-radius:50%;background:#1b120c center/cover no-repeat;
+  border:2px solid rgba(247,239,224,.35);opacity:.55;box-shadow:0 4px 16px rgba(0,0,0,.6);transition:opacity .2s,border-color .2s,transform .2s}
+button.ch.on{opacity:1;border-color:#e9b872;box-shadow:0 0 0 3px rgba(233,184,114,.35),0 4px 18px rgba(0,0,0,.6);transform:scale(1.08)}
+button.ch:active{background-color:#1b120c}
+#money{margin-top:5%;font-size:min(4.4vw,2.7vh);line-height:1.5}
+#money .sum{letter-spacing:.04em}
+#money .net{font-size:min(8.5vw,5.2vh);line-height:1.15;margin:.1em 0}
+#money .up{color:#9fd39a}#money .down{color:#f0a08a}
+#money .note{font-style:italic;font-size:min(3.6vw,2.2vh);color:#e9b872}
+.bal{font-size:min(3.8vw,2.3vh);letter-spacing:.06em;margin-top:.5em;opacity:.92;min-height:1.3em}
+#quip{font-style:italic;font-size:min(4.6vw,2.8vh);margin-top:4%;opacity:.9}
+/* ---- new: modes row, party, shop, hand-over, near-miss, share and rewarded buttons ---- */
+#modes{display:flex;gap:3%;justify-content:center;width:100%;margin-top:4%}
+#modes button{flex:1;margin:0;padding:.75em .2em .7em;font-size:min(2.9vw,1.8vh);letter-spacing:.12em;text-indent:0;color:#f7efe0;
+  background:rgba(15,9,6,.55);border:1px solid rgba(233,184,114,.55);box-shadow:none;line-height:1.25}
+#modes button small{display:block;font-size:.82em;letter-spacing:.06em;text-transform:none;opacity:.7;font-style:italic;min-height:1.25em}
+#modes button:active{background:rgba(15,9,6,.8)}
+#start{margin-top:5%}
+#hudtag{margin-top:.5em;font-style:italic;font-size:min(3.8vw,2.3vh);text-shadow:0 1px 8px rgba(0,0,0,.95);color:#e9b872;min-height:1.2em}
+#nearmiss{margin-top:2%;font-size:min(4.4vw,2.7vh);color:#e9b872;letter-spacing:.04em;min-height:1.2em}
+.wide{font-size:min(3.9vw,2.4vh);padding:.75em 1.4em;letter-spacing:.1em;text-indent:0}
+#reward{background:#e9b872}
+#share{background:none;color:#f7efe0;border:1px solid rgba(247,239,224,.55);box-shadow:none}
+#overbtns{display:flex;gap:4%;justify-content:center;width:100%;margin-top:5%}
+#overbtns button{margin:0}
+#party,#shop{justify-content:flex-start;background:rgba(15,9,6,.97);z-index:8;padding-top:max(9%,env(safe-area-inset-top));overflow-y:auto}
+#party h2,#shop h2{margin:0 0 3%;font-weight:400;font-size:min(6.4vw,4vh);letter-spacing:.26em;text-indent:.26em;color:#e9b872}
+.seg{display:flex;width:100%;border:1px solid rgba(247,239,224,.35);border-radius:999px;overflow:hidden;margin-top:2%}
+.seg button{flex:1;margin:0;padding:.75em .2em;font-size:min(3.1vw,1.9vh);letter-spacing:.08em;text-indent:0;border-radius:0;background:none;color:#f7efe0;box-shadow:none;opacity:.7}
+.seg button.on{background:#f7efe0;color:#1b120c;opacity:1}
+.seg button:active{transform:none}
+.how{font-style:italic;font-size:min(3.6vw,2.2vh);opacity:.8;line-height:1.4;margin:4% 0 2%;min-height:2.8em}
+#plist{width:100%;display:flex;flex-direction:column;gap:.55em;margin-top:2%}
+#plist .p{display:flex;gap:.5em;align-items:center}
+#plist .p i{font-style:normal;opacity:.55;width:1.4em;font-size:min(3.6vw,2.2vh)}
+#plist input{flex:1;font:inherit;font-size:min(4.2vw,2.55vh);color:#f7efe0;background:rgba(247,239,224,.06);border:1px solid rgba(247,239,224,.35);
+  border-radius:999px;padding:.5em 1em;outline:none;user-select:text;-webkit-user-select:text;touch-action:auto}
+#plist input:focus{border-color:#e9b872}
+#plist .x{margin:0;padding:.3em .6em;font-size:min(4.4vw,2.7vh);background:none;color:#f7efe0;box-shadow:none;opacity:.6;letter-spacing:0;text-indent:0}
+#padd{margin-top:3%}
+#pgo{margin-top:6%}
+#pres{display:none;margin-top:4%;width:100%}
+#stage.partyover #money,#stage.partyover #again,#stage.partyover #home2,#stage.partyover #best2,#stage.partyover #quip,#stage.partyover #nearmiss,
+#stage.partyover #reward,#stage.partyover #overbtns{display:none}
+#stage.partyover #pres{display:block}
+#pres .head{font-size:min(5.6vw,3.4vh);line-height:1.3}
+#pres .head b{font-weight:400;color:#e9b872}
+#ptab{width:100%;margin-top:4%}
+#ptab .r{display:flex;gap:.8em;align-items:baseline;padding:.5em .3em;border-bottom:1px solid rgba(247,239,224,.14);font-size:min(4.2vw,2.55vh)}
+#ptab .r span{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ptab .r.hi span{color:#e9b872}
+#ptab .r b{font-weight:400;opacity:.85}
+#pbtns{display:flex;flex-direction:column;align-items:center}
+#pbtns button{margin-top:5%}
+#handover{justify-content:center;background:rgba(15,9,6,.8);z-index:7}
+#handover .to{font-size:min(4.4vw,2.7vh);letter-spacing:.3em;text-indent:.3em;text-transform:uppercase;opacity:.8}
+#handover .nm{font-size:min(13vw,8vh);line-height:1.1;margin:.15em 0;color:#e9b872;overflow:hidden;text-overflow:ellipsis;max-width:100%;white-space:nowrap}
+#handover .d{font-style:italic;font-size:min(4vw,2.45vh);opacity:.85;line-height:1.4;min-height:2.8em}
+#handover .cd{font-size:min(26vw,16vh);line-height:1;color:#f7efe0;min-height:1em}
+#stage.counting #handover{background:rgba(15,9,6,.25)}
+#stage.counting #handover .to,#stage.counting #handover .nm,#stage.counting #handover .d,#stage.counting #handover button{display:none}
+#shopbal{font-size:min(4.4vw,2.7vh);margin-bottom:2%}
+.shead{align-self:flex-start;font-size:min(3.2vw,1.95vh);letter-spacing:.3em;text-transform:uppercase;opacity:.7;margin:4% 0 2%}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.7em;width:100%}
+.item{display:flex;flex-direction:column;align-items:center;margin:0;padding:.6em .3em .7em;border-radius:14px;background:rgba(247,239,224,.05);
+  border:1px solid rgba(247,239,224,.18);box-shadow:none;color:#f7efe0;font-size:min(3vw,1.85vh);letter-spacing:.02em;text-indent:0;text-transform:none}
+.item:active{transform:scale(.97);background:rgba(247,239,224,.1)}
+.item canvas{position:static;width:78%;height:auto;aspect-ratio:1;display:block}
+.item.mood canvas{aspect-ratio:.75;border-radius:8px}
+.item .n{margin-top:.45em;line-height:1.2}
+.item .pr{margin-top:.25em;opacity:.75;font-style:italic}
+.item.on{border-color:#e9b872;background:rgba(233,184,114,.12)}
+.item.on .pr{color:#e9b872;opacity:1}
+.item.short .pr{color:#f0a08a}
+#shop .note{font-style:italic;font-size:min(3.3vw,2vh);opacity:.65;margin-top:4%;line-height:1.4}
+#stage.mood-late canvas{filter:brightness(.8) sepia(.32) saturate(1.18) contrast(1.06)}
+#stage.mood-brunch canvas{filter:brightness(1.12) saturate(.88) contrast(.94) hue-rotate(-8deg)}
+#stage[data-ui="title"] canvas{filter:none}
+#stage.party #wallet,#stage.party #lb{display:none}
+</style>
+</head>
+<body>
+<div id="stage" data-ui="title">
+  <canvas id="bg"></canvas>
+  <canvas id="fx"></canvas>
+
+  <button id="mode" aria-pressed="true"><i></i><span>Gyro</span></button>
+  <div id="tl">
+    <button id="bpause" class="mini" aria-label="Pause"><svg viewBox="0 0 20 20"><rect x="3" y="2" width="5" height="16" rx="1"/><rect x="12" y="2" width="5" height="16" rx="1"/></svg></button>
+    <button id="bhome" class="mini" aria-label="Home"><svg viewBox="0 0 20 20"><path d="M10 1.5 1 9.6h2.6V18h4.9v-5.4h3V18h4.9V9.6H19z"/></svg></button>
+  </div>
+  <div id="wallet"><span id="wname"></span><b id="wamt"></b></div>
+  <button id="lb" aria-label="Best tower and leaderboard"><svg viewBox="0 0 20 20"><path d="M5 2h10v2h3v2.5A3.5 3.5 0 0 1 14.6 10 5 5 0 0 1 11 12.9V15h3v3H6v-3h3v-2.1A5 5 0 0 1 5.4 10 3.5 3.5 0 0 1 2 6.5V4h3zm0 4H4v.5c0 .7.4 1.3 1 1.5zm10 0v2c.6-.2 1-.8 1-1.5V6z"/></svg><span id="lbbest"></span></button>
+
+  <div id="hud" class="layer hidden">
+    <div id="count">0</div>
+    <div class="lab">plates</div>
+    <div id="hudtag"></div>
+    <div id="hint"></div>
+  </div>
+
+  <div id="title" class="layer">
+    <h1>PLATE<b>STACK</b></h1>
+    <div class="rule"></div>
+    <div class="sub">Lay your phone flat on your palm, like a waiter&rsquo;s tray. Tilt to keep the tower standing.</div>
+    <div id="chars"></div>
+    <div id="who"><input id="pname" type="text" maxlength="14" autocomplete="off" autocapitalize="words" spellcheck="false" aria-label="Your waiter's name"><button id="preset" class="txt">Reset</button></div>
+    <button id="start">Start</button>
+    <div id="modes">
+      <button id="bdaily">Daily<small id="dailybest"></small></button>
+      <button id="bparty">Party<small>pass the phone</small></button>
+      <button id="bshop">Shop<small>spend tips</small></button>
+    </div>
+    <div id="extras"><button id="lb2" class="txt">Leaderboard</button><button id="noads" class="txt" style="display:none">Remove ads</button><button id="privacy" class="txt" style="display:none">Privacy choices</button></div>
+  </div>
+
+  <div id="paused" class="layer hidden">
+    <h2>PAUSED</h2>
+    <button id="resume">Resume</button>
+    <button id="home3" class="txt" style="margin-top:5%">Home</button>
+  </div>
+
+  <div id="over" class="layer hidden">
+    <h2>CRASH</h2>
+    <div class="big" id="final">0</div>
+    <div class="lab">plates stacked</div>
+    <div id="nearmiss"></div>
+    <div id="money"><div class="sum" id="msum"></div><div class="net" id="mnet"></div><div class="note" id="mnote"></div><div class="bal" id="bal2"></div></div>
+    <div id="quip"></div>
+    <button id="reward" class="wide" style="display:none"></button>
+    <button id="again">Again</button>
+    <div id="overbtns"><button id="share" class="wide">Share the crash</button></div>
+    <button id="home2" class="txt" style="margin-top:3%">Home</button>
+    <div class="best" id="best2"></div>
+    <div id="pres"><div class="head" id="phead"></div><div id="ptab"></div>
+      <div id="pbtns"><button id="pnext">Next</button><button id="pshare" class="txt" style="margin-top:4%">Share the crash</button><button id="pend" class="txt" style="margin-top:1%">End party</button></div></div>
+  </div>
+
+  <div id="party" class="layer hidden">
+    <h2>PARTY</h2>
+    <div class="seg" id="pmode"><button data-m="pass">Pass the tray</button><button data-m="tall">Tallest tower</button></div>
+    <div class="how" id="phow"></div>
+    <div id="plist"></div>
+    <button id="padd" class="txt">+ Add player</button>
+    <button id="pgo">Start party</button>
+    <button id="pback" class="txt" style="margin-top:3%">Back</button>
+    <div class="how" style="min-height:0">Party games never touch your waiter&rsquo;s wallet, best tower or leaderboards.</div>
+  </div>
+
+  <div id="handover" class="layer hidden">
+    <div class="to" id="hto">Pass the phone to</div>
+    <div class="nm" id="hnm"></div>
+    <div class="d" id="hd"></div>
+    <div class="cd" id="hcd"></div>
+    <button id="hgo">I&rsquo;ve got it</button>
+    <button id="hend" class="txt" style="margin-top:4%">End party</button>
+  </div>
+
+  <div id="shop" class="layer hidden">
+    <h2>TIPS SHOP</h2>
+    <div id="shopbal"></div>
+    <div class="shead">Plates</div><div class="grid" id="gplates"></div>
+    <div class="shead">The room</div><div class="grid" id="gmoods"></div>
+    <div class="note">Paid for with tips from your wallet. Leaderboards keep the most you have ever held, so spending never costs you a ranking.</div>
+    <button id="sclose" class="txt" style="margin-top:4%">Close</button>
+  </div>
+
+  <div id="board" class="layer hidden">
+    <h2>LEADERBOARD</h2>
+    <div id="tabs"><button data-k="bal">Wallet</button><button data-k="best">Highest tower</button><button data-k="broken">Plates broken</button></div>
+    <div id="rows"></div>
+    <div class="note" id="bnote"></div>
+    <button id="bworld" style="display:none;font-size:min(4vw,2.45vh);padding:.8em 1.6em">World rankings</button>
+    <button id="bclose" class="txt" style="margin-top:4%">Close</button>
+  </div>
+
+  <div id="modal" class="layer hidden">
+    <div class="box">
+      <div class="q" id="mq"></div>
+      <div class="d" id="md"></div>
+      <div class="row"><button id="mno" class="ghost">Cancel</button><button id="myes">Reset</button></div>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+const SHOCK={{SHOCK}};
+const AMBIENT={{AMBIENT}};
+const ASSET={scene:"{{SCENE}}",floor:"{{FLOOR}}",title:"{{TITLE}}",plate:"{{PLATE}}",amb:"{{AMB}}",brk:"{{BRK}}"};
+const VOICE={{VOICE}};
+const AFTER={{AFTER}};
+/* Photo geometry (fractions of the top-down photo): where the waiter's own plate sits. */
+/* Characters. All share one empty restaurant scene; each waiter is a separate cut-out drawn over it, so he moves
+   as one rigid piece when the phone tilts (no warping of his face). To add one: his cut-out image, the box it
+   occupies in the 1438x2576 scene, the plate in his hand (centre x, y, radius), how far down the screen the
+   tower stands, where his feet are for the floor shadow (x, y, rx, ry), and ramp: the scene-y of his hips and of his
+   feet. img is the rigid upper body (head, chest, hands, the plate he holds); legs is everything below the hips,
+   continued underneath the plate, which leans so the feet stay planted. box and lbox place the two images.
+   parts are small rigid layers drawn on top (head, raised hand) that sit nearer the camera than the plate,
+   so they follow the tilt by a further d. A part with faces holds several heads, one per expression. */
+const SCENE={w:1438,h:2576};
+const CHARS=[
+  {id:'classic',img:"{{W1}}",legs:"{{W1L}}",parts:[{faces:{{W1FACES}},d:.11},{img:"{{W1A}}",box:{{w1.hand}},d:.08}],
+   thumb:"{{TH1}}",titleArt:true,box:{{w1.upper}},lbox:{{w1.legs}},crash:{{W1CRASH}},land:{{W1LAND}},plate:[706,1635,193],cy:.61,feet:[790,1915,230,130],ramp:[1560,1985]}
+];
+let cur=0;try{const k=localStorage.getItem('platestack.char');cur=Math.max(0,CHARS.findIndex(c=>c.id===k))}catch(e){}
+/* One waiter. (The game once had a second, sold as an in-app purchase; that is gone, so nothing is locked.) */
+const lockedChar=()=>false;
+
+let PHOTO=null,CYF=.61;
+function usePhoto(c){PHOTO={w:SCENE.w,h:SCENE.h,px:c.plate[0]/SCENE.w,py:c.plate[1]/SCENE.h,pr:c.plate[2]/SCENE.w};CYF=c.cy}
+usePhoto(CHARS[cur]);
+
+const $=id=>document.getElementById(id);
+const stage=$('stage'),bgC=$('bg'),fxC=$('fx'),ctx=fxC.getContext('2d');
+const clamp=(v,a,b)=>v<a?a:v>b?b:v, rnd=(a,b)=>a+Math.random()*(b-a);
+const gauss=()=>{let u=0;for(let i=0;i<4;i++)u+=Math.random();return (u-2)*1.73};
+/* Two random streams shape the tower: DR for where each plate lands and the jolt it gives, ER for the events of the
+   shift. In a normal shift both are plain Math.random; in the daily challenge both are seeded from the date, so every
+   player gets the same plates and the same disturbances at the same moments. Everything else stays random. */
+function seeded(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+let DR=Math.random,ER=Math.random;
+const drnd=(a,b)=>a+DR()*(b-a),ernd=(a,b)=>a+ER()*(b-a);
+/* The daily challenge changes when Google Play Games' daily leaderboards reset: midnight, US Pacific time. */
+function dayKey(){try{return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())}
+  catch(e){return new Date().toISOString().slice(0,10)}}
+let daily={date:'',best:0,tries:0};try{daily=Object.assign(daily,JSON.parse(localStorage.getItem('platestack.daily')||'{}')||{})}catch(e){}
+function dailyNow(){const k=dayKey();if(daily.date!==k)daily={date:k,best:0,tries:0};return daily}
+function saveDaily(){try{localStorage.setItem('platestack.daily',JSON.stringify(daily))}catch(e){}}
+
+/* ---------- persistent best (optional) ---------- */
+/* ---------- tips and the debt to the restaurant ----------
+   Every plate stacked ends up broken and costs the waiter $1. Guests tip for the height reached:
+   nothing under 5 plates, a little short of the damage up to about 15, then a surplus that doubles
+   every 5 plates from 20 on. Tips vary by $2 or 10%, whichever is larger. Back-to-back towers of 20+
+   earn 10% extra on the second and 20% from the third. The balance carries over and can go negative. */
+const PLATE_COST=1,BIG_TOWER=20;
+/* The waiter's record: the name the player gives him, his wallet, streak, best tower and plates broken. */
+const DEFAULT_NAMES=['Waiter'];
+const blank=i=>({name:DEFAULT_NAMES[i]||('Waiter '+(i+1)),bal:0,streak:0,best:0,broken:0});
+let recs={},hadRecs=false;
+try{const raw=localStorage.getItem('platestack.waiters');hadRecs=!!raw;recs=JSON.parse(raw||'{}')||{}}catch(e){recs={}}
+CHARS.forEach((c,i)=>{const r=recs[c.id]&&typeof recs[c.id]==='object'?recs[c.id]:{},b=blank(i);
+  if(r.name==='Waiter 1')r.name=b.name;      /* the old default name, from when there were two */
+  recs[c.id]={name:typeof r.name==='string'&&r.name.trim()?r.name.trim().slice(0,14):b.name,
+    bal:Math.round(+r.bal)||0,streak:(+r.streak)|0,best:Math.max(0,(+r.best)|0),broken:Math.max(0,(+r.broken)|0)}});
+let money=recs[CHARS[cur].id];             /* the selected waiter's record */
+if(!hadRecs){try{                           /* carry over the single balance and best from earlier versions */
+  money.bal=Math.round(+(localStorage.getItem('platestack.balance')||0))||0;money.streak=(+(localStorage.getItem('platestack.streak')||0))|0;
+  money.best=Math.max(0,(+(localStorage.getItem('platestack.best')||0))|0)}catch(e){}}
+function saveMoney(){try{localStorage.setItem('platestack.waiters',JSON.stringify(recs))}catch(e){}}
+function tipFor(n){                       /* the typical tip, before luck and streak */
+  if(n<5)return 0;
+  const A=[[5,-2],[10,-1],[15,1],[20,3.5]];let sur;
+  if(n>=20)sur=3.5*Math.pow(2,(n-20)/5);
+  else for(let i=0;i<3;i++)if(n<=A[i+1][0]){sur=A[i][1]+(A[i+1][1]-A[i][1])*(n-A[i][0])/(A[i+1][0]-A[i][0]);break}
+  return n*PLATE_COST+sur;
+}
+function settle(n){                       /* called once per crash; returns the figures to show */
+  const base=tipFor(n);let tip=0,pct=0;
+  if(base>0){const sw=Math.max(2,base*.1);tip=Math.max(0,base+rnd(-sw,sw))}
+  money.streak=n>=BIG_TOWER?money.streak+1:0;
+  if(money.streak>=2){pct=money.streak>=3?20:10;tip*=1+pct/100}
+  tip=Math.round(tip);
+  const cost=n*PLATE_COST,net=tip-cost;money.bal+=net;money.broken+=n;saveMoney();
+  return {tip,cost,net,pct,streak:money.streak,bal:money.bal};
+}
+const usd=v=>(v<0?'\u2212':'')+'$'+Math.abs(v);
+function balText(){return money.bal<0?'You owe the restaurant '+usd(-money.bal):money.bal>0?'Tips in your pocket '+usd(money.bal):''}
+const signed=v=>v>0?'+$'+v:v<0?'\u2212$'+(-v):'$0',tone=v=>v>0?'pos':v<0?'neg':'';
+function renderHome(){                    /* names, wallets and bests on the start screen, and the in-game wallet */
+  [...$('chars').children].forEach((card,i)=>{const r=recs[CHARS[i].id],lk=lockedChar(i),w=card.querySelector('.wl');
+    card.classList.toggle('locked',lk);
+    card.querySelector('.nm').textContent=lk?'Locked':r.name;
+    if(lk){w.textContent='Unlock';w.className='wl'}else{w.textContent=signed(r.bal);w.className='wl '+tone(r.bal)}
+    card.querySelector('.bs').textContent=!lk&&r.best?('Best '+r.best):''});
+  const inp=$('pname');if(document.activeElement!==inp)inp.value=money.name;
+  $('wname').textContent=money.name;const a=$('wamt');a.textContent=signed(money.bal);a.className=tone(money.bal);
+  $('lbbest').textContent='Best '+money.best;
+  const dd=dailyNow();$('dailybest').textContent=dd.best?'today’s best '+dd.best:'a new tower daily';
+  if(!$('board').classList.contains('hidden'))renderBoard();
+}
+function showMoney(r){
+  const b=balText();$('bal2').textContent=b||'All square with the restaurant';renderHome();
+  if(!r)return;
+  $('msum').textContent='Tips '+usd(r.tip)+'  \u2212  Plates '+usd(r.cost);
+  const e=$('mnet');e.textContent=(r.net>0?'+':'')+usd(r.net);e.className='net '+(r.net>0?'up':r.net<0?'down':'');
+  $('mnote').textContent=r.pct?('Includes +'+r.pct+'% \u2014 '+r.streak+' big towers in a row'):(r.tip===0&&r.cost>0?'No tip under 5 plates':'');
+}
+function showBest(){$('best2').textContent=money.best?('Best · '+money.best):''}
+
+/* ---------- layout ---------- */
+let SL=0,ST=0,W=1,H=1,DPR=1,Rpx=1,Cx=0,Cy=0;
+const G={left:0,top:0,iw:1,ih:1};   /* where the scene photo sits on screen at rest */
+function layout(){
+  const r=stage.getBoundingClientRect();W=r.width;H=r.height;SL=r.left;ST=r.top;
+  DPR=Math.min(window.devicePixelRatio||1,2);
+  for(const c of [bgC,fxC,shC]){c.width=Math.round(W*DPR);c.height=Math.round(H*DPR)}
+  Rpx=W*0.19;Cx=W*0.5;Cy=H*CYF;
+  let iw=Rpx/PHOTO.pr, m=W*0.07;
+  /* grow the photo if it would not cover the screen (plus parallax margin) */
+  const ar=PHOTO.h/PHOTO.w;
+  const need=Math.max((Cx+m)/(PHOTO.px*iw),(W-Cx+m)/((1-PHOTO.px)*iw),
+                      (Cy+m)/(PHOTO.py*iw*ar),(H-Cy+m)/((1-PHOTO.py)*iw*ar),1);
+  iw*=need;Rpx=iw*PHOTO.pr;
+  const ih=iw*ar,left=Cx-PHOTO.px*iw,top=Cy-PHOTO.py*ih;
+  G.left=left;G.top=top;G.iw=iw;G.ih=ih;
+}
+
+/* ---------- background, drawn in layers that slide rigidly against each other ----------
+   scene (floor, tables, diners)  ->  broken plates, shown only where floor is visible  ->  waiter's shadow  ->  waiter.
+   Nothing is warped: depth comes from each layer shifting by a different amount as the phone tilts. */
+const SCENE_D=-.12,WAITER_D=.5,FEET_D=SCENE_D+.05;   /* how far each layer follows the tilt */
+/* Upper body moves fully and keeps its exact shape; feet barely move. The legs layer between them leans,
+   drawn as thin horizontal strips whose shift fades from the hips down to the feet. */
+const PART_GROW=1.035;   /* head and hand are drawn 3.5% larger so they cover the area they move across */
+function bodyD(c,y){const t=Math.min(1,Math.max(0,(y-c.ramp[0])/(c.ramp[1]-c.ramp[0])));return WAITER_D+(FEET_D-WAITER_D)*t*t*(3-2*t)}
+/* ---------- the crash reaction ----------
+   The instant the tower goes he lets go and jerks upright with his hands up, steps back, then stands staring at the
+   mess. Whole-body frames replace the layered waiter for the crash and the result screen. Feet stay planted in the
+   room; the rest follows the tilt like his body does. */
+const CRASH_LEN=2.6;
+function crashT(){return (S.mode==='crash'||S.mode==='over')?S.time-(S.overAt-CRASH_LEN):-1}
+/* Timing: the instant the tower goes his hands fly up, on the spot. When the first plate hits the floor he steps back,
+   over the same fraction of a second in which the diners' heads turn. A second later he drops into the stare. */
+function crashBeat(){if(S.shockAt<0)return -1;const x=Math.min(1,(S.time-S.shockAt)/SHOCK_LEN);return x*x*(3-2*x)}     /* 0..1 in step with the room */
+function crashPos(t){                              /* which frame, 0..6: 0 hands up, 3 stepped back, 6 staring */
+  const e=x=>x<=0?0:x>=1?1:x*x*(3-2*x),b=crashBeat();
+  return b<0?0:3*b+3*e((S.time-S.shockAt-1.0)/.3)}
+function crashLeap(c,t){                           /* he steps smartly back (up the aisle, away from the falling plates), same size throughout */
+  const m=Math.max(0,crashBeat()),k=c.crash;
+  return {x:k.from[0]+(k.feet[0]-k.from[0])*m,y:k.from[1]+(k.feet[1]-k.from[1])*m,z:k.z0+(1-k.z0)*m}}
+function drawCrash(g,c,par,ox,oy,q){
+  const t=crashT();if(!c.crashIm||t<.03)return false;
+  const im=c.crashIm,n=im.length,p=Math.min(n-1,crashPos(t)),k=Math.floor(p),fr=p-k;if(!im[k])return false;
+  const b=c.crash.box,L=crashLeap(c,t),z=L.z,ax=c.crash.feet[0],ay=c.crash.feet[1],H0=b[3]-b[1];
+  const one=(I,al)=>{if(!I||al<=0)return;g.globalAlpha=al;const ks=I.height/H0,st=6;
+    for(let r=0;r<I.height;r+=st){const h=Math.min(st,I.height-r),y0=b[1]+r/ks,y1=b[1]+(r+h)/ks,u=Math.min(1,Math.max(0,(ay-(y0+y1)/2)/(H0*.8)));
+      const D=FEET_D+(WAITER_D-FEET_D)*u*.8,Y=y=>G.top+oy+(L.y+(y-ay)*z)*q+par.y*D;
+      g.drawImage(I,0,r,I.width,h,G.left+ox+(L.x+(b[0]-ax)*z)*q+par.x*D,Y(y0),(b[2]-b[0])*z*q,Y(y1)-Y(y0)+.6)}
+    g.globalAlpha=1};
+  one(im[k],1);if(fr>.01)one(im[k+1],fr);
+  return true}
+function drawWaiter(g,c,par,ox,oy,q){
+  const L=legsImg,b=c.lbox,u=c.box;
+  if(L){
+    const k=L.height/(b[3]-b[1]),X=G.left+ox+b[0]*q,dw=(b[2]-b[0])*q,Y=y=>G.top+oy+y*q+par.y*bodyD(c,y);
+    for(let r=0;r<L.height;r+=4){const h=Math.min(4,L.height-r),y0=b[1]+r/k,y1=b[1]+(r+h)/k;
+      g.drawImage(L,0,r,L.width,h,X+par.x*bodyD(c,(y0+y1)/2),Y(y0),dw,Y(y1)-Y(y0)+.6)}
+  }
+  g.drawImage(waiterImg,G.left+ox+par.x*WAITER_D+u[0]*q,G.top+oy+par.y*WAITER_D+u[1]*q,(u[2]-u[0])*q,(u[3]-u[1])*q);
+  for(let i=0;i<c.parts.length;i++){const pt=c.parts[i],D=WAITER_D+pt.d;if(!partImgs[i])continue;
+    const put=(im,pb,al)=>{if(!im||al<=0)return;
+      const pw=(pb[2]-pb[0])*q,ph=(pb[3]-pb[1])*q,ex=pw*(PART_GROW-1)/2,ey=ph*(PART_GROW-1)/2;   /* slightly enlarged about its centre */
+      g.globalAlpha=al;g.drawImage(im,G.left+ox+par.x*D+pb[0]*q-ex,G.top+oy+par.y*D+pb[1]*q-ey,pw+2*ex,ph+2*ey);g.globalAlpha=1};
+    if(pt.faces){                              /* expression head: drawn frames in between, each dissolving into the next */
+      const sq=face.seq,k=Math.min(sq.length-1,Math.floor(face.pos)),fr=face.pos-k;
+      put(partImgs[i][sq[k]],pt.faces.box,1);
+      if(fr>0&&k+1<sq.length)put(partImgs[i][sq[k+1]],pt.faces.box,fr*fr*(3-2*fr));
+    }else put(partImgs[i],pt.box,1);
+  }
+}
+/* ---------- the waiter's expression ----------
+   Worry rises with the tower: anxious under 6 plates, stressed to 13, crazy stressed to 23, panicking from 24.
+   A bad lean pushes him to panicking, a very bad one to losing it. He calms down again a moment after a close call.
+   Distraught is kept for the crash and the result screen. */
+const FACE_LADDER=['anxious','stressed','crazy','panicking','losing'];
+const FACE_PAIRS={};                               /* 'a|b' for every pair that has in-between frames */
+const face={cur:'anxious',seq:['anxious'],pos:0,rate:0,hold:0,log:[]};
+function faceLeg(a,b){                             /* frames from one expression to a neighbouring one */
+  if(FACE_PAIRS[a+'|'+b])return [a+'|'+b+'#1',a+'|'+b+'#2',b];
+  if(FACE_PAIRS[b+'|'+a])return [b+'|'+a+'#2',b+'|'+a+'#1',b];
+  return [b]}
+function facePath(a,b){                            /* up or down the ladder one neighbour at a time; distraught joins every face */
+  let out=[a];if(a===b)return out;
+  if(a==='distraught'||b==='distraught')return out.concat(faceLeg(a,b));
+  let i=FACE_LADDER.indexOf(a);const j=FACE_LADDER.indexOf(b),st=j>i?1:-1;
+  while(i!==j){out=out.concat(faceLeg(FACE_LADDER[i],FACE_LADDER[i+st]));i+=st}
+  return out}
+function faceTarget(){
+  if(S.mode==='crash'||S.mode==='over')return 'distraught';
+  if(S.mode!=='play')return 'anxious';
+  const n=N(),d=S.danger;let lv=n<6?0:n<14?1:n<24?2:3;
+  if(d>.82)lv=4;else if(d>.62)lv=Math.max(lv+1,3);
+  return FACE_LADDER[lv];
+}
+function faceSet(k){
+  face.seq=facePath(face.cur,k);face.pos=0;face.cur=k;face.hold=0;face.log.push([N(),k]);
+  const segs=face.seq.length-1;face.rate=segs/Math.min(k==='distraught'?.26:.6,.09*segs+.06)}   /* about a third of a second per step */
+function faceStep(dt){
+  const tg=faceTarget(),end=face.seq.length-1;
+  if(face.pos<end){face.pos=Math.min(end,face.pos+dt*face.rate*(tg==='distraught'&&face.cur!=='distraught'?3:1));if(face.pos<end)return}
+  if(tg===face.cur){face.hold=0;return}
+  const rank=k=>k==='distraught'?9:FACE_LADDER.indexOf(k);
+  if(rank(tg)>rank(face.cur)||face.cur==='distraught')faceSet(tg);       /* worse news shows at once */
+  else{face.hold+=dt;if(face.hold>.9)faceSet(tg)}                         /* relief takes a moment */
+}
+const bctx=bgC.getContext('2d'),shC=document.createElement('canvas'),sctx=shC.getContext('2d');
+let sceneImg=null,floorImg=null,waiterImg=null,legsImg=null,partImgs=[],vig=null,vigKey='';
+function drawShards(g,ox,oy){
+  const k=Rpx*FLOOR;
+  for(const p of S.puffs){const u=p.t/.3,x=Cx+p.x*Rpx+ox,y=Cy+p.y*Rpx+oy;            /* the instant of impact: a quick pale burst */
+    const gr=g.createRadialGradient(x,y,k*.2*u,x,y,k*(.5+1.3*u));gr.addColorStop(0,'rgba(255,250,240,'+(.75*(1-u))+')');gr.addColorStop(1,'rgba(255,250,240,0)');
+    g.fillStyle=gr;g.beginPath();g.arc(x,y,k*(.5+1.3*u),0,7);g.fill()}
+  for(const s of S.shards){
+    const x=Cx+s.x*Rpx+ox,y=Cy+s.y*Rpx+oy,c=Math.cos(s.rot)*k,n=Math.sin(s.rot)*k,p=s.pts;
+    g.fillStyle='rgba(10,5,2,.55)';g.beginPath();
+    for(let q=0;q<p.length;q+=2)g.lineTo(x+p[q]*c-p[q+1]*n+1,y+p[q]*n+p[q+1]*c+1.6);
+    g.fill();
+    const v=s.sh,T=shardRGB;g.fillStyle='rgb('+Math.round(T[0]*v)+','+Math.round(T[1]*v-4)+','+Math.round(T[2]*v-11)+')';g.beginPath();   /* the plate's own colour, dimmed to sit in the room's light */
+    for(let q=0;q<p.length;q+=2)g.lineTo(x+p[q]*c-p[q+1]*n,y+p[q]*n+p[q+1]*c);
+    g.fill();
+  }
+}
+const ambIm=[];AMBIENT.forEach((u,i)=>load(u).then(im=>{ambIm[i]=im}));
+const SHOCK_LEN=.42;                              /* seconds for the room to react, and for him to step back */
+const shockIm=[];SHOCK.forEach((u,i)=>load(u).then(im=>{shockIm[i]=im}));
+function drawBg(par,dark,shx,shy){
+  if(!sceneImg)return;
+  const g=bctx,c=CHARS[cur],q=G.iw/SCENE.w;
+  g.setTransform(DPR,0,0,DPR,0,0);
+  const sx=G.left+par.x*SCENE_D+shx,sy=G.top+par.y*SCENE_D+shy;
+  /* The room: calm until the first plate hits the floor, then the diners' heads snap round, played as a quick
+     run of stills at 24 a second (each new still arrives through one half-way frame), and the last one stays. */
+  /* While he works the room lives: the stills of the same evening and the frames drawn between them stand in a
+     ring, and the picture travels round it at a steady pace, always part-way from one to the next, never resting. */
+  const amb=[sceneImg].concat(ambIm.length===AMBIENT.length&&ambIm.every(Boolean)?ambIm:[]),AS=.85,ap=S.amb/AS,ai=Math.floor(ap)%amb.length,af=ap-Math.floor(ap);
+  const room=al=>{g.globalAlpha=al;g.drawImage(amb[ai],sx,sy,G.iw,G.ih);
+    if(amb.length>1&&af>.004){g.globalAlpha=al*af;g.drawImage(amb[(ai+1)%amb.length],sx,sy,G.iw,G.ih)}g.globalAlpha=1};
+  /* The crash: from the first impact the room runs through the shocked stills and the frames drawn between them as one
+     continuous move (each frame dissolving into the next), then rests on the last. */
+  const sp=(S.shockAt>=0&&shockIm.length===SHOCK.length&&shockIm.every(Boolean))?Math.min(1,(S.time-S.shockAt)/SHOCK_LEN)*SHOCK.length:-1;
+  if(sp<0)room(1);else{const k=Math.floor(sp),f=sp-k,put=(n,al)=>{if(n===0)room(al);else{g.globalAlpha=al;g.drawImage(shockIm[n-1],sx,sy,G.iw,G.ih);g.globalAlpha=1}};
+    put(k,1);if(f>.004&&k<SHOCK.length)put(k+1,f)}
+  if((S.shards.length||S.puffs.length)&&floorImg){            /* shards lie on the floor: hidden under tables, diners and the waiter */
+    sctx.setTransform(DPR,0,0,DPR,0,0);sctx.globalCompositeOperation='source-over';sctx.clearRect(0,0,W,H);
+    drawShards(sctx,par.x*SCENE_D+shx,par.y*SCENE_D+shy);
+    sctx.globalCompositeOperation='destination-in';sctx.drawImage(floorImg,sx,sy,G.iw,G.ih);
+    g.drawImage(shC,0,0,W,H);
+  }
+  if(waiterImg){
+    let f=c.feet;const ct=crashT();
+    if(c.crashIm&&ct>=.03){const L=crashLeap(c,ct);f=[L.x,L.y-20*L.z,170*L.z,80*L.z]}          /* his shadow goes with him */
+    const fx=G.left+par.x*FEET_D+shx+f[0]*q,fy=G.top+par.y*FEET_D+shy+f[1]*q;
+    g.save();g.translate(fx,fy);g.scale(f[2]*q,f[3]*q);
+    const sg=g.createRadialGradient(0,0,0,0,0,1);sg.addColorStop(0,'rgba(8,4,2,.6)');sg.addColorStop(.6,'rgba(8,4,2,.32)');sg.addColorStop(1,'rgba(8,4,2,0)');
+    g.fillStyle=sg;g.beginPath();g.arc(0,0,1,0,7);g.fill();g.restore();
+    if(!drawCrash(g,c,swayed(par),shx,shy,q))drawWaiter(g,c,swayed(par),shx,shy,q);
+  }
+  const key=W+'x'+H;
+  if(vigKey!==key){vigKey=key;vig=g.createRadialGradient(W/2,H/2,H*.22,W/2,H/2,H*.72);
+    vig.addColorStop(0,'rgba(0,0,0,0)');vig.addColorStop(1,'rgba(0,0,0,.34)')}
+  g.fillStyle=vig;g.fillRect(0,0,W,H);
+  if(dark<1){g.fillStyle='rgba(0,0,0,'+(1-dark)+')';g.fillRect(0,0,W,H)}
+}
+
+/* ---------- plate sprite with baked contact shadow ---------- */
+let sprite=null;const SP_R=230,SP_PAD=1.16;
+function makeSprite(img){
+  const s=Math.ceil(SP_R*2*SP_PAD);sprite=document.createElement('canvas');sprite.width=sprite.height=s;
+  const g=sprite.getContext('2d'),c=s/2;
+  const gr=g.createRadialGradient(c,c,SP_R*.82,c,c,SP_R*SP_PAD);
+  gr.addColorStop(0,'rgba(20,10,4,.62)');gr.addColorStop(.45,'rgba(20,10,4,.3)');gr.addColorStop(1,'rgba(20,10,4,0)');
+  g.fillStyle=gr;g.beginPath();g.arc(c,c,SP_R*SP_PAD,0,7);g.fill();
+  g.drawImage(img,c-SP_R,c-SP_R,SP_R*2,SP_R*2);
+}
+/* ---------- plate styles (bought in the tips shop) ----------
+   Each style is painted onto the photographed plate with multiply, so the glaze, shading and rim of the real plate
+   still show through; the plate's own outline is kept. Shards take the plate's average colour. */
+let plateImg=null,shardRGB=[156,155,152];
+function styledPlate(img,st){
+  const s=460,c=document.createElement('canvas');c.width=c.height=s;const g=c.getContext('2d'),R=s/2;
+  g.drawImage(img,0,0,s,s);if(st==='classic'||!st)return c;
+  const ring=(r0,r1,col,op)=>{g.globalCompositeOperation=op||'multiply';g.fillStyle=col;g.beginPath();g.arc(R,R,r1*R,0,7);g.arc(R,R,r0*R,0,7,true);g.fill()};
+  const disc=(col,op)=>{g.globalCompositeOperation=op||'multiply';g.fillStyle=col;g.fillRect(0,0,s,s)};
+  if(st==='gold'){ring(.912,.948,'#c38a2b');ring(.65,.668,'#cf9c45');ring(.92,.932,'rgba(255,236,190,.55)','screen')}
+  else if(st==='navy'){ring(.76,.9,'#2b3f6b');ring(.922,.938,'#2b3f6b');ring(.65,.662,'#5d6f97')}
+  else if(st==='terra'){disc('#d9865c');ring(.652,.674,'#a8573a');disc('rgba(255,232,210,.10)','screen')}
+  else if(st==='stone'){disc('#57534f');disc('rgba(255,255,255,.07)','screen');ring(.95,.99,'#373431')}
+  else if(st==='willow'){ring(.68,.96,'#e2eaf7');g.globalCompositeOperation='multiply';g.fillStyle='#3a5aa2';
+    for(let i=0;i<18;i++){const a=i/18*6.283;g.save();g.translate(R+Math.cos(a)*.82*R,R+Math.sin(a)*.82*R);g.rotate(a+.6);
+      g.beginPath();g.ellipse(0,0,.075*R,.03*R,0,0,7);g.fill();g.beginPath();g.arc(.07*R,.045*R,.018*R,0,7);g.fill();g.restore()}
+    ring(.938,.954,'#3a5aa2');ring(.69,.702,'#3a5aa2');g.globalCompositeOperation='multiply';
+    for(let i=0;i<6;i++){const a=i/6*6.283;g.beginPath();g.ellipse(R+Math.cos(a)*.085*R,R+Math.sin(a)*.085*R,.07*R,.03*R,a,0,7);g.fill()}
+    g.beginPath();g.arc(R,R,.035*R,0,7);g.fill()}
+  g.globalCompositeOperation='destination-in';g.drawImage(img,0,0,s,s);g.globalCompositeOperation='source-over';return c}
+function plateTone(cv){try{const d=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data;let r=0,gg=0,b=0,k=0;
+  for(let i=0;i<d.length;i+=4*29)if(d[i+3]>200){r+=d[i];gg+=d[i+1];b+=d[i+2];k++}
+  if(k)shardRGB=[r/k*.69,gg/k*.69,b/k*.69]}catch(e){}}
+function setPlate(st){if(!plateImg)return;const c=styledPlate(plateImg,st);makeSprite(c);plateTone(c)}
+function drawPlate(x,y,r,rot,squash,alpha){
+  ctx.save();ctx.translate(x,y);ctx.rotate(rot);if(squash!==1)ctx.scale(squash,1);
+  if(alpha<1)ctx.globalAlpha=alpha;
+  const d=r*SP_PAD;ctx.drawImage(sprite,-d,-d,d*2,d*2);ctx.restore();
+}
+
+/* ---------- sound (synthesised, no files) ---------- */
+let ac=null,out=null,noiseBuf=null,lastShatter=0,ambBuf=null,brkBuf=null,ambOn=false,loading=false;
+function initAudio(){
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();
+    if(!noiseBuf){noiseBuf=ac.createBuffer(1,ac.sampleRate*0.6,ac.sampleRate);
+      const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+    if(!out){out=ac.createDynamicsCompressor();out.threshold.value=-14;out.ratio.value=6;out.connect(ac.destination)}
+    if(!loading){loading=true;
+      decode(ASSET.brk).then(b=>{brkBuf=b}).catch(()=>{});loadVoices();
+      decode(ASSET.amb).then(b=>{ambBuf=b;startAmbient()}).catch(()=>{});}
+    startAmbient();
+  }catch(e){ac=null}
+}
+function decode(uri){
+  const bin=atob(uri.slice(uri.indexOf(',')+1)),u=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+  return new Promise((res,rej)=>{const p=ac.decodeAudioData(u.buffer,res,rej);if(p&&p.catch)p.catch(rej)});
+}
+function startAmbient(){ /* restaurant murmur, looped for the whole session */
+  if(!ac||!ambBuf||ambOn)return;ambOn=true;
+  const s=ac.createBufferSource(),g=ac.createGain();s.buffer=ambBuf;s.loop=true;
+  g.gain.setValueAtTime(.0001,ac.currentTime);g.gain.exponentialRampToValueAtTime(.6,ac.currentTime+1.5);
+  s.connect(g).connect(out);s.start();
+}
+function ping(f,dur,vol,when){
+  const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+(when||0);
+  o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(g).connect(out);o.start(t);o.stop(t+dur+.02);
+}
+function burst(freq,q,dur,vol,when){
+  const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),t=ac.currentTime+(when||0);
+  s.buffer=noiseBuf;f.type='bandpass';f.frequency.value=freq;f.Q.value=q;
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  s.connect(f).connect(g).connect(out);s.start(t,Math.random()*.2,dur+.05);
+}
+function sClink(v){if(!ac)return;const f=rnd(2300,3100);
+  ping(f,.16,.11*v);ping(f*1.52,.1,.07*v);ping(f*2.31,.06,.04*v);burst(5200,1.2,.03,.16*v)}
+function sRattle(v){if(!ac)return;ping(rnd(3200,4600),.045,.035*v);burst(6500,3,.02,.05*v)}
+function sShatter(){
+  if(!ac)return;const now=performance.now();if(now-lastShatter<70)return;lastShatter=now;
+  if(brkBuf){const s=ac.createBufferSource(),g=ac.createGain();s.buffer=brkBuf;
+    s.playbackRate.value=rnd(.82,1.3);g.gain.value=rnd(.45,.9);s.connect(g).connect(out);s.start();return}
+  burst(rnd(3500,6500),.7,rnd(.18,.4),.34);burst(1400,.8,.09,.22);
+  for(let i=0;i<4;i++)ping(rnd(2400,7200),rnd(.05,.2),.045,rnd(0,.16));
+}
+/* event sounds: a dull knock for the bump, quick footsteps for the child, a rising and falling rush for the draught */
+function sThud(){if(!ac)return;burst(170,1,.2,.55);burst(420,1.4,.08,.22)}
+function sPatter(){if(!ac)return;for(let i=0;i<6;i++)burst(rnd(260,520),2.2,.05,.2,i*.085)}
+function sWind(){if(!ac)return;const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),t=ac.currentTime;
+  s.buffer=noiseBuf;s.loop=true;f.type='bandpass';f.Q.value=.7;
+  f.frequency.setValueAtTime(450,t);f.frequency.linearRampToValueAtTime(1100,t+1.1);f.frequency.linearRampToValueAtTime(550,t+2.4);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.2,t+.5);g.gain.setValueAtTime(.2,t+1.8);g.gain.exponentialRampToValueAtTime(.0001,t+2.5);
+  s.connect(f).connect(g).connect(out);s.start(t);s.stop(t+2.6)}
+/* ---------- the waiter's voice ----------
+   Each line: when it fits (land = a plate arrives, danger = tower leaning badly,
+   relief = just recovered from a bad lean, idle = any time) and the tower height it suits from. */
+const LINES={
+  another:{on:'land',min:5},  heavy:{on:'land idle',min:12}, nomore:{on:'land idle',min:20},
+  cantsee:{on:'land idle',min:20}, crazy:{on:'land idle',min:30}, quit:{on:'land idle',min:30},
+  move:{on:'idle',min:5},
+  ohno:{on:'danger',min:5},   oman:{on:'danger',min:5},   omy:{on:'danger',min:5},  dontfall:{on:'danger',min:5},
+  mygud:{on:'danger',min:12}, holy:{on:'danger',min:12},  cow:{on:'danger',min:12}, snap:{on:'danger',min:12},
+  help:{on:'danger idle',min:20},
+  thatwasclose:{on:'relief',min:5}, close:{on:'relief',min:5}, lucky:{on:'relief',min:5}
+};
+const voiceBuf={},V={until:0,recent:[],idleAt:0,wasDanger:false,peak:0,log:[]};
+function loadVoices(){for(const k in VOICE)decode(VOICE[k]).then(b=>{voiceBuf[k]=b}).catch(()=>{});
+  for(const k in AFTER)decode(AFTER[k]).then(b=>{afterBuf[k]=b}).catch(()=>{})}
+/* After the crash: one reaction as the smashing dies down, then one aftermath remark.
+   Each group is dealt like a shuffled deck so lines do not repeat until all have been heard. */
+const afterBuf={},AFTER_GROUPS=[['damnit','nogood','sorry','fall','dress','youok'],['cleanup','fired','moreplates','again']];
+const afterBag=[[],[]];let afterLive=[],afterLog=[];
+function dealAfter(g){
+  if(!afterBag[g].length){afterBag[g]=AFTER_GROUPS[g].filter(k=>afterBuf[k]);
+    for(let i=afterBag[g].length-1;i>0;i--){const j=(Math.random()*(i+1))|0;[afterBag[g][i],afterBag[g][j]]=[afterBag[g][j],afterBag[g][i]]}}
+  return afterBag[g].pop();
+}
+function sayAfter(){
+  if(!ac)return;stopAfter();
+  let t=ac.currentTime+1.5;
+  for(let g=0;g<2;g++){const k=dealAfter(g);if(!k)continue;
+    const src=ac.createBufferSource(),gn=ac.createGain();src.buffer=afterBuf[k];gn.gain.value=1.1;
+    src.connect(gn).connect(out);src.start(t);afterLive.push(src);afterLog.push(k);t+=afterBuf[k].duration+.7}
+}
+function stopAfter(){for(const s of afterLive){try{s.stop()}catch(e){}}afterLive=[]}
+function say(kind,chance){
+  if(!ac||S.mode!=='play')return false;
+  const n=N();if(n<5||S.time<V.until||Math.random()>chance)return false;
+  const pool=[];let top=0;
+  for(const k in LINES){const l=LINES[k];
+    if(voiceBuf[k]&&n>=l.min&&l.on.indexOf(kind)>=0&&V.recent.indexOf(k)<0){pool.push(k);if(l.min>top)top=l.min}}
+  if(!pool.length)return false;
+  /* lines written for the current height are three times as likely as the general ones */
+  const w=pool.map(k=>LINES[k].min===top?3:1);let r=Math.random()*w.reduce((a,b)=>a+b,0),pick=pool[0];
+  for(let i=0;i<pool.length;i++){r-=w[i];if(r<=0){pick=pool[i];break}}
+  const src=ac.createBufferSource(),g=ac.createGain();src.buffer=voiceBuf[pick];
+  src.playbackRate.value=rnd(.97,1.04);g.gain.value=1.1;src.connect(g).connect(out);src.start();
+  V.recent.push(pick);if(V.recent.length>5)V.recent.shift();
+  V.until=S.time+voiceBuf[pick].duration+rnd(2.5,4.5);V.idleAt=S.time+rnd(9,15);V.log.push([n,kind,pick]);
+  return true;
+}
+function voiceTick(){
+  const d=S.danger;
+  if(d>.62&&!V.wasDanger){V.wasDanger=true;V.peak=d;say('danger',.8)}
+  if(V.wasDanger){if(d>V.peak)V.peak=d;
+    if(d<.3){V.wasDanger=false;if(V.peak>.72)say('relief',.75)}}
+  if(S.time>V.idleAt){V.idleAt=S.time+rnd(4,7);say('idle',.6)}
+}
+function buzz(p){if(IOS){try{IOS.postMessage({vibrate:[].concat(p)})}catch(e){}return}
+  if(ANDROID){try{Android.vibrate([].concat(p).join(','))}catch(e){}return}
+  try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
+
+/* ---------- input: motion sensors, with drag / arrow-key fallback ---------- */
+const sens={seen:false,x:0,y:0,bx:0,by:0};
+let wantGyro=true;try{wantGyro=localStorage.getItem('platestack.gyro')!=='0'}catch(e){}
+let touchMode=!wantGyro,drag=null,dragT={x:0,y:0},keys={};
+/* Inside the Android app the tilt comes from the phone's own gravity sensor via a native bridge. */
+const ANDROID=!!(window.Android&&window.Android.getTilt);
+let IOS=null;try{IOS=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.platestack||null}catch(e){}
+const NATIVE=ANDROID||!!IOS;
+/* iOS app pushes tilt in; Android app is polled each frame. */
+window.__nativeTilt=(x,y)=>{sens.x=+x||0;sens.y=+y||0;sens.seen=true};
+function pollNative(){
+  if(!ANDROID)return;
+  try{if(Android.hasSensor()){const p=String(Android.getTilt()).split(',');sens.x=+p[0]||0;sens.y=+p[1]||0;sens.seen=true}}catch(e){}
+}
+window.__appPause=p=>{if(p&&S.mode==='play')setPaused(true);try{if(ac)(p||S.paused)?ac.suspend():ac.resume()}catch(e){}};
+function onOrient(e){
+  if(NATIVE)return;
+  if(e.beta==null||e.gamma==null)return;
+  const b=e.beta*Math.PI/180,g=e.gamma*Math.PI/180;
+  sens.x=Math.cos(b)*Math.sin(g);sens.y=Math.sin(b);sens.seen=true;sens.viaOrient=true;
+}
+function onMotion(e){
+  if(NATIVE||sens.viaOrient)return;const a=e.accelerationIncludingGravity;
+  if(!a||a.x==null||a.z==null)return;
+  const m=Math.hypot(a.x,a.y,a.z);if(m<3)return;
+  sens.x=-a.x/m;sens.y=a.y/m;sens.seen=true;
+}
+function listenSensors(){
+  window.addEventListener('deviceorientation',onOrient);
+  window.addEventListener('devicemotion',onMotion);
+}
+async function askSensors(){
+  if(NATIVE)return;
+  for(const E of [window.DeviceOrientationEvent,window.DeviceMotionEvent]){
+    try{if(E&&typeof E.requestPermission==='function')await E.requestPermission()}catch(e){}
+  }
+  listenSensors();
+}
+listenSensors();
+stage.addEventListener('pointerdown',e=>{if(touchMode&&S.mode==='play'){drag={x:e.clientX,y:e.clientY}}});
+window.addEventListener('pointermove',e=>{if(drag){
+  dragT.x=clamp((e.clientX-drag.x)/(W*.55),-.5,.5);dragT.y=clamp((e.clientY-drag.y)/(W*.55),-.5,.5)}});
+window.addEventListener('pointerup',()=>{drag=null});
+window.addEventListener('pointercancel',()=>{drag=null});
+window.addEventListener('keydown',e=>{keys[e.key]=1});
+window.addEventListener('keyup',e=>{keys[e.key]=0});
+let override=null; /* test hook */
+function targetTilt(){
+  if(override)return override;
+  if(!touchMode)return {x:clamp(sens.x-sens.bx,-.6,.6),y:clamp(sens.y-sens.by,-.6,.6)};
+  let x=0,y=0;
+  if(keys.ArrowLeft)x-=.22;if(keys.ArrowRight)x+=.22;if(keys.ArrowUp)y-=.22;if(keys.ArrowDown)y+=.22;
+  if(!drag){dragT.x*=.85;dragT.y*=.85}
+  return {x:clamp(x+dragT.x,-.6,.6),y:clamp(y+dragT.y,-.6,.6)};
+}
+
+/* ---------- game state ---------- */
+/* kind: 'shift' (normal), 'daily' (the day's seeded tower) or 'party' (pass-around; touches no records) */
+const S={paused:false,mode:'title',kind:'shift',plates:[],L:{x:0,y:0},V:{x:0,y:0},t:{x:0,y:0},nz:{x:0,y:0},push:{x:0,y:0,t:0,a:0},
+  time:0,nextDrop:0,drop:null,debris:[],shards:[],puffs:[],shockAt:-1,amb:0,shake:0,danger:0,flat:0,overAt:0,rattle:0,
+  evNext:0,kidAt:0,kidDir:0,wobble:false,evLog:[],cc:0,cd:0};
+const N=()=>S.plates.length-1;
+const lmax=n=>Math.min(1.5,.6+.03*n);
+const sTop=n=>1+1.05*(1-Math.exp(-n/22));
+function reset(){
+  S.plates=[{ex:0,ey:0,rot:0}];S.L.x=S.L.y=S.V.x=S.V.y=0;S.nz.x=S.nz.y=0;
+  S.drop=null;S.debris=[];S.shards=[];S.puffs=[];S.shockAt=-1;S.shake=0;S.danger=0;S.time=0;S.nextDrop=1.2;
+  S.push.x=S.push.y=S.push.t=0;S.evNext=0;S.kidAt=0;S.wobble=false;S.evLog=[];S.cc=0;
+  if(S.kind==='daily'){const d=hashStr('platestack|'+dailyNow().date);DR=seeded(d);ER=seeded(d^0x9e3779b9)}else{DR=Math.random;ER=Math.random}
+  CLIP.frames=[];CLIP.round++;
+  V.until=0;V.idleAt=rnd(8,12);V.wasDanger=false;V.recent.length=0;V.log.length=0;
+  $('count').textContent='0';hudTag();
+}
+/* the line under the plate count: whose turn it is in a party, or that this is the daily challenge */
+function hudTag(){$('hudtag').textContent=S.kind==='party'&&P.on?(P.players[P.turn].name+(P.mode==='pass'?' has the tray':'’s tower')):S.kind==='daily'?'Daily challenge':''}
+/* ---------- things that happen during a shift ----------
+   From 8 plates up, every 18 to 32 seconds something disturbs him: a diner bumps his elbow, a child races past (two
+   brushes in quick succession), the door lets in a draught that pushes steadily for a couple of seconds, or a chipped
+   plate lands well off-centre. Each one is announced on screen and has its own sound. */
+const EVENTS=['bump','kid','draught','wobble'];
+function kick(a,s){const m=(.3+.012*N())*s;S.V.x+=Math.cos(a)*m;S.V.y+=Math.sin(a)*m}
+function eventsTick(dt){
+  if(S.push.t>0){S.push.t-=dt;if(S.push.t<=0)S.push.x=S.push.y=S.push.t=0}
+  if(S.kidAt>0&&S.time>=S.kidAt){S.kidAt=0;kick(S.kidDir+2.6,.55)}
+  const n=N();if(n<8)return;
+  if(!S.evNext){S.evNext=S.time+ernd(8,15);return}
+  if(S.time<S.evNext||S.drop)return;
+  S.evNext=S.time+ernd(18,32);
+  const e=EVENTS[(ER()*EVENTS.length)|0],a=ernd(0,6.283);S.evLog.push([n,e]);
+  if(e==='bump'){kick(a,1);S.shake=Math.max(S.shake,.35);sThud();buzz(70);flash('A diner bumps your elbow!',1800)}
+  else if(e==='kid'){kick(a,.6);S.kidAt=S.time+.3;S.kidDir=a;sPatter();buzz([30,60,30]);flash('A kid races past!',1800)}
+  else if(e==='draught'){const f=.75+.018*n;S.push.x=Math.cos(a)*f;S.push.y=Math.sin(a)*f;S.push.t=2.4;S.push.a=a;sWind();flash('A draught from the door!',2200)}
+  else{S.wobble=true;flash('Careful — a chipped plate is coming',1800)}
+}
+function platePos(i,n){ /* lateral position in plate radii, and perspective scale */
+  const u=n>0?i/n:0,p=S.plates[i],lean=Math.pow(u,1.5);
+  const w=S.danger*S.danger*.03*u;
+  return {x:S.L.x*lean+p.ex+w*Math.sin(S.time*31+i*1.3),
+          y:S.L.y*lean+p.ey+w*Math.cos(S.time*27+i*1.7),
+          s:1+(sTop(n)-1)*u};
+}
+/* tilt-follow factor at a given height: his hand at s=1, the floor at s=FLOOR */
+function depthOf(s){return s>=1?WAITER_D+.6*(s-1):SCENE_D+(WAITER_D-SCENE_D)*Math.max(0,(s-FLOOR))/(1-FLOOR)}
+function toScreen(px,py,s,par){
+  const dep=depthOf(s);
+  return {x:Cx+px*Rpx*s+par.x*dep,y:Cy+py*Rpx*s+par.y*dep,r:Rpx*s};
+}
+
+function physics(dt){
+  const n=N(),t=S.t;
+  const k=Math.min(8,-3+4.5*(1-Math.exp(-n/4))+.1*n);  /* <0: settles, >0: wants to topple */
+  let bx=0,by=0;for(const p of S.plates){bx+=p.ex;by+=p.ey}bx/=n+1;by/=n+1;
+  const kb=Math.max(k,0)+1,G=7+.12*n,D=1.6,sig=.25+.02*n,sq=Math.sqrt(dt);
+  S.nz.x+=-S.nz.x*3*dt+sig*sq*gauss();S.nz.y+=-S.nz.y*3*dt+sig*sq*gauss();
+  S.V.x+=(k*S.L.x+kb*bx+G*t.x-D*S.V.x+S.nz.x+S.push.x)*dt;
+  S.V.y+=(k*S.L.y+kb*by+G*t.y-D*S.V.y+S.nz.y+S.push.y)*dt;
+  S.L.x+=S.V.x*dt;S.L.y+=S.V.y*dt;
+  S.danger=Math.hypot(S.L.x,S.L.y)/lmax(n);
+  if(S.danger>=1)crash();
+}
+function land(){
+  const d=S.drop,n=N();S.drop=null;
+  S.plates.push({ex:d.ex,ey:d.ey,rot:d.rot});
+  const a=drnd(0,6.283),m=.22+.012*n;
+  S.V.x+=Math.cos(a)*m+d.ex*1.5;S.V.y+=Math.sin(a)*m+d.ey*1.5;
+  const c=$('count');c.textContent=String(n+1);c.classList.remove('pop');void c.offsetWidth;c.classList.add('pop');
+  sClink(1);buzz(40);   /* clink and a short vibration together */
+  S.nextDrop=S.time+Math.max(1.5,2.6-.03*n);
+  say('land',.3);
+  if(P.on&&P.mode==='pass'){P.players[P.turn].plates++;if(++P.since>=PASS_EVERY)passOn()}   /* every 5 plates the tray goes round */
+}
+function crash(){
+  if(S.mode!=='play')return;
+  S.mode='crash';S.overAt=S.time+2.6;S.shake=1;buzz([60,40,120,60,200]);sayAfter();
+  const n=N(),par=parallax();let dx=S.L.x,dy=S.L.y;const m=Math.hypot(dx,dy)||1;dx/=m;dy/=m;
+  const land=CHARS[cur].land,q=G.iw/SCENE.w;
+  for(let i=1;i<=n;i++){
+    const p=platePos(i,n),u=i/n,d={x:p.x*p.s,y:p.y*p.s,s:p.s,vs:rnd(-.1,.25),
+      vx:dx*(.4+1.1*u)+rnd(-3.1,3.1),vy:dy*(.4+1.1*u)+rnd(-4.6,4.6),
+      rot:rnd(0,6.28),a:0,va:rnd(-9,9),delay:(1-u)*.3+rnd(0,.4)};
+    if(land&&land.length){                         /* each plate heads for a spot of open floor, where its end can be seen */
+      const sp=land[(Math.random()*land.length)|0],T=(d.vs+Math.sqrt(d.vs*d.vs+5.2*(d.s-FLOOR)))/2.6;
+      const tx=(G.left+sp[0]*q-Cx)/Rpx+rnd(-.15,.15),ty=(G.top+sp[1]*q-Cy)/Rpx+rnd(-.15,.15);
+      d.vx=(tx-d.x)/T;d.vy=(ty-d.y)/T}
+    S.debris.push(d);
+  }
+  if(S.drop){const d=S.drop,tp=platePos(n,n);
+    S.debris.push({x:(tp.x+d.ex)*tp.s,y:(tp.y+d.ey)*tp.s,s:tp.s*1.3,vs:0,vx:rnd(-1,1),vy:rnd(-1,1),rot:0,a:0,va:rnd(-6,6),delay:0});S.drop=null}
+  S.plates.length=1;S.L.x=S.L.y=S.V.x=S.V.y=0;S.danger=0;S.push.x=S.push.y=S.push.t=0;
+  const score=n;$('final').textContent=String(score);
+  stage.classList.toggle('partyover',S.kind==='party');
+  if(S.kind==='party'){partyCrash(score);return}          /* party rounds touch no wallet, best, count or leaderboard */
+  const prevBest=money.best,wasNeg=money.bal<0;
+  if(score>money.best)money.best=score;
+  const r=settle(score);lastRound={tip:r.tip,net:r.net,doubled:false};
+  showMoney(r);pgsSubmit();
+  let nm='';
+  if(score>prevBest&&prevBest>0)nm='New personal best!';
+  else if(prevBest>score&&prevBest-score<=2&&score>=5){const d=prevBest-score;nm=d+' plate'+(d>1?'s':'')+' off your best'}
+  if(S.kind==='daily'){const d=dailyNow(),before=d.best;d.tries++;if(score>d.best)d.best=score;saveDaily();pgsDaily(score);ach('daily');
+    nm=(nm?nm+' · ':'')+(score>before&&d.tries>1?'Your best today!':'Today’s best: '+d.best)}
+  $('nearmiss').textContent=nm;
+  achievementsAfter(score,r,wasNeg);
+  $('quip').textContent=score<5?'Table four is still waiting.':score<15?'Not bad for a first shift.':
+    score<30?'The chef is quietly impressed.':score<50?'Head-waiter material.':'A legend of the bistro.';
+  showBest();renderReward();
+}
+const FLOOR=.6;
+function debrisStep(dt){
+  for(let i=S.debris.length-1;i>=0;i--){
+    const d=S.debris[i];if(d.delay>0){d.delay-=dt;continue}
+    d.vs-=2.6*dt;d.s+=d.vs*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.a+=d.va*dt;
+    if(d.s<=FLOOR){
+      S.debris.splice(i,1);sShatter();S.shake=Math.min(1,S.shake+.25);
+      S.puffs.push({x:d.x,y:d.y,t:0});if(S.shockAt<0)S.shockAt=S.time;
+      const k=9+((Math.random()*5)|0);
+      for(let j=0;j<k;j++){const a=rnd(0,6.283),sp=rnd(.4,4.2),sz=rnd(.12,.42),pts=[];
+        const nv=3+((Math.random()*3)|0);
+        for(let q=0;q<nv;q++){const aa=q/nv*6.283+rnd(-.4,.4),rr=sz*rnd(.45,1);pts.push(Math.cos(aa)*rr,Math.sin(aa)*rr)}
+        S.shards.push({x:d.x+rnd(-.3,.3),y:d.y+rnd(-.3,.3),vx:d.vx*.3+Math.cos(a)*sp,vy:d.vy*.3+Math.sin(a)*sp,
+          rot:rnd(0,6.28),vr:rnd(-8,8),pts,sh:rnd(.86,1)});}
+    }
+  }
+  for(let i=S.puffs.length-1;i>=0;i--)if((S.puffs[i].t+=dt)>.3)S.puffs.splice(i,1);
+  for(const s of S.shards){const f=Math.exp(-5*dt);s.x+=s.vx*dt;s.y+=s.vy*dt;s.rot+=s.vr*dt;s.vx*=f;s.vy*=f;s.vr*=f}
+}
+
+/* ---------- frame ---------- */
+function parallax(){const k=W*.34;return {x:clamp(S.t.x,-.45,.45)*k,y:clamp(S.t.y,-.45,.45)*k}}
+/* He is never perfectly still: a slow, small sway of the body and the plates he carries, on top of whatever the
+   player's tilt is doing. The room and his feet do not take part. Runs whether or not the controls are touched. */
+const sway={t:0,x:0,y:0};
+function swayStep(dt){sway.t+=dt;const a=W*.02,t=sway.t;                 /* about 4 px of body travel on a phone */
+  sway.x=a*(Math.sin(t*1.45)+.45*Math.sin(t*.83+1.3)+.18*Math.sin(t*3.1+.4));
+  sway.y=a*.6*(Math.sin(t*1.12+2)+.4*Math.sin(t*2.05+.7))}
+function swayed(par){return {x:par.x+sway.x,y:par.y+sway.y}}
+let last=0;
+function frame(now){
+  requestAnimationFrame(frame);pollNative();
+  let dt=Math.min(.05,(now-last)/1000||0);last=now;
+  const tg=(S.mode==='play'||S.mode==='ready'||S.mode==='crash'||S.mode==='count'||S.mode==='relevel')?targetTilt()
+    :S.mode==='pass'?{x:S.t.x,y:S.t.y}:{x:Math.sin(now/1700)*.05,y:Math.cos(now/2300)*.05};
+  if(S.mode==='ready'||S.mode==='relevel'){ /* show raw tilt until we have taken a level reading */
+    tg.x=clamp(sens.x,-.6,.6);tg.y=clamp(sens.y,-.6,.6);
+    if(Math.hypot(sens.x,sens.y)<.42){S.flat+=dt;$('hint').textContent='Hold steady…'}
+    else{S.flat=0;$('hint').textContent='Lay the phone flat, screen up, like a tray.'}
+    if(S.mode==='ready'&&S.flat>1){sens.bx=sens.x;sens.by=sens.y;begin()}
+    if(S.mode==='relevel'&&S.flat>.6){sens.bx=sens.x;sens.by=sens.y;countdown()}   /* the next player's hold becomes level */
+  }
+  if(S.mode==='count'){S.cd-=dt;$('hcd').textContent=S.cd>0?String(Math.ceil(S.cd/.5)):'';
+    if(S.cd<=0){hideHandover();S.mode='play';hudTag();$('hint').style.opacity=0}}
+  const sm=Math.min(1,dt*16);S.t.x+=(tg.x-S.t.x)*sm;S.t.y+=(tg.y-S.t.y)*sm;
+  if(!S.paused){faceStep(dt);if(S.mode!=='over')swayStep(dt);if(S.mode==='play'||S.mode==='ready')S.amb+=dt}
+
+  const ui=S.mode==='title'?'title':(S.mode==='crash'||S.mode==='over')?'over':'play';if(stage.dataset.ui!==ui)stage.dataset.ui=ui;
+  if(S.mode==='play'&&!S.paused){
+    S.time+=dt;
+    for(let i=0;i<4&&S.mode==='play';i++)physics(dt/4);
+    if(S.mode==='play'){
+      if(!S.drop&&S.time>=S.nextDrop){
+        const n=N(),m=(.05+Math.min(.2,.005*n))*(S.wobble?2.4:1),a=drnd(0,6.283),r=m*Math.sqrt(DR());S.wobble=false;
+        S.drop={p:0,ex:Math.cos(a)*r,ey:Math.sin(a)*r,rot:drnd(-.5,.5)};
+      }
+      if(S.drop&&S.mode==='play'){S.drop.p+=dt/.5;if(S.drop.p>=1)land()}
+      if(S.mode==='play'){
+        eventsTick(dt);voiceTick();
+        if(S.danger>.9)S.cc=1;                          /* a close call: right at the edge, then back under control */
+        else if(S.cc&&S.danger<.3){S.cc=0;flash('Close call!',1300);if(S.kind!=='party')ach('close_call')}
+        if(S.danger>.62){S.rattle-=dt;if(S.rattle<=0){sRattle(S.danger);S.rattle=.2-.13*S.danger}}
+      }
+    }
+  }else if(S.mode==='crash'){
+    S.time+=dt;debrisStep(dt);
+    if(S.shockAt<0&&!S.debris.length&&S.time>S.overAt-CRASH_LEN+.35)S.shockAt=S.time;      /* nothing fell far: react anyway */
+    if(S.time>=S.overAt){S.mode='over';$('over').classList.remove('hidden');$('hud').classList.add('hidden');renderReward()}
+  }else if(S.mode==='over'){debrisStep(dt)}
+  S.shake*=Math.exp(-4*dt);
+
+  /* draw */
+  const par=parallax();
+  const shk=S.shake>.01?S.shake*W*.02:0,shx=rnd(-1,1)*shk,shy=rnd(-1,1)*shk;
+  drawBg(par,S.mode==='title'?.6:1,shx,shy);
+  ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H);
+  if(!sprite||S.mode==='title')return;
+  if(shk)ctx.translate(shx,shy);
+
+  /* the tower, bottom plate first */
+  const n=N(),bpar=swayed(par);let top=null;
+  const dropped=CHARS[cur].crashIm&&crashT()>=.03;   /* hands are up: nothing left in them */
+  for(let i=0;i<=n&&!dropped;i++){
+    const p=platePos(i,n),q=toScreen(p.x,p.y,p.s,bpar);
+    drawPlate(q.x,q.y,q.r,S.plates[i].rot,1,1);top={p,q};
+  }
+  /* plate arriving from above */
+  if(S.drop&&top){
+    const d=S.drop,e=d.p*d.p,f=1+1.7*(1-e);
+    const base=toScreen(top.p.x+d.ex,top.p.y+d.ey,top.p.s*(1+.02),bpar);
+    ctx.fillStyle='rgba(15,8,3,'+(.3*e)+')';ctx.beginPath();ctx.arc(base.x,base.y,base.r*(.75+.3*e),0,7);ctx.fill();
+    drawPlate(base.x+(base.x-Cx)*(f-1)*.5,base.y+(base.y-Cy)*(f-1)*.5-(1-e)*H*.04,base.r*f,d.rot,1,Math.min(1,d.p*5));
+  }
+  /* falling plates */
+  S.debris.sort((a,b)=>a.s-b.s);
+  for(const d of S.debris){
+    const dep=depthOf(d.s);
+    drawPlate(Cx+d.x*Rpx+par.x*dep,Cy+d.y*Rpx+par.y*dep,Rpx*d.s,d.rot,d.delay>0?1:.25+.75*Math.abs(Math.cos(d.a)),1);
+  }
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  /* a draught: faint streaks of air drifting across the screen in the direction it pushes */
+  if(S.push.t>0&&S.mode==='play'){
+    const a=S.push.a,ca=Math.cos(a),sa=Math.sin(a),al=.24*Math.min(1,S.push.t/.5,(2.4-S.push.t)/.3),L=Math.max(W,H)*1.4;
+    ctx.strokeStyle='rgba(247,239,224,'+al.toFixed(3)+')';ctx.lineWidth=1.3;ctx.lineCap='round';ctx.beginPath();
+    for(let i=0;i<16;i++){const ph=(S.time*.75+i*.137)%1,off=(((i*.618)%1)-.5)*L,x=W/2+(ph-.5)*L*ca-off*sa,y=H/2+(ph-.5)*L*sa+off*ca,len=W*(.08+.05*((i*.37)%1));
+      ctx.moveTo(x,y);ctx.lineTo(x+ca*len,y+sa*len)}
+    ctx.stroke();
+  }
+  /* danger vignette */
+  if(S.mode==='play'&&S.danger>.55){
+    const a=(S.danger-.55)/.45,g=ctx.createRadialGradient(W/2,H/2,W*.35,W/2,H/2,H*.72);
+    g.addColorStop(0,'rgba(190,30,10,0)');g.addColorStop(1,'rgba(190,30,10,'+(.55*a)+')');
+    ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  }
+  /* joystick (joystick mode only; nothing is drawn in gyro mode) */
+  if(touchMode&&S.mode==='play'&&drag){ /* small ring under the finger, only while dragging */
+    const stick=true,r=W*.07,x=drag.x-SL,y=drag.y-ST;
+    ctx.lineWidth=1.5;ctx.strokeStyle='rgba(247,239,224,.75)';ctx.fillStyle='rgba(15,9,6,.45)';
+    ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();ctx.stroke();
+    ctx.beginPath();ctx.arc(x,y,r*.3,0,7);ctx.strokeStyle='rgba(247,239,224,.35)';ctx.stroke();
+    const dv=stick?.5:.3,bx=clamp(S.t.x/dv,-1,1),by=clamp(S.t.y/dv,-1,1),bm=Math.max(1,Math.hypot(bx,by));
+    ctx.beginPath();ctx.arc(x+bx/bm*r*.75,y+by/bm*r*.75,r*(stick?.38:.24),0,7);
+    ctx.fillStyle=S.danger>.62?'#ff7a52':'#e9b872';ctx.fill();
+  }
+  clipTick(now);
+}
+
+/* ---------- flow ---------- */
+let wake=null;
+function begin(){
+  stopAfter();reset();S.mode='play';
+  const who=S.kind==='party'&&P.on?P.players[P.turn].name+': ':'';
+  flash(who+(touchMode?'Joystick: drag anywhere to tilt against the lean.':'Tilt against the lean.'),touchMode?4200:2600);
+}
+let hintTimer=0;
+function flash(msg,ms){const h=$('hint');h.textContent=msg;h.style.opacity=1;clearTimeout(hintTimer);
+  hintTimer=setTimeout(()=>{if(S.mode==='play')h.style.opacity=0},ms||2600)}
+function showMode(){const b=$('mode'),on=!touchMode;b.classList.toggle('off',!on);b.setAttribute('aria-pressed',String(on));
+  b.lastElementChild.textContent=on?'Gyro':'Joystick'}
+function toReady(){stopAfter();touchMode=false;showMode();clearTimeout(hintTimer);$('hint').style.opacity=1;S.flat=0;S.mode='ready'}
+function toStick(note){touchMode=true;drag=null;dragT.x=dragT.y=0;showMode();
+  if(S.mode==='ready'||S.mode==='wait')begin();
+  if(note)flash(note,5500)}
+let framed=false;try{framed=window.self!==window.top}catch(e){framed=true}
+const NOSENSOR=framed?'Motion sensors are blocked in this preview \u2014 open the file in Chrome for gyro. Drag to tilt.'
+  :'This browser is not giving motion data \u2014 joystick mode: drag anywhere to tilt.';
+async function toggleMode(){
+  initAudio();
+  if(!touchMode){wantGyro=false;try{localStorage.setItem('platestack.gyro','0')}catch(e){}
+    toStick(S.mode==='play'?'Joystick: drag anywhere to tilt.':'');return}
+  await askSensors();
+  if(!sens.seen)await new Promise(r=>setTimeout(r,500));
+  if(!sens.seen){if(S.mode==='play')flash(NOSENSOR,5000);
+    else{const sp=$('mode').lastElementChild;sp.textContent='No gyro';setTimeout(showMode,1600)}return}
+  wantGyro=true;try{localStorage.setItem('platestack.gyro','1')}catch(e){}
+  touchMode=false;showMode();
+  if(S.mode==='play'){ /* take the current hold as level and carry on */
+    const flat=Math.hypot(sens.x,sens.y)<.42;sens.bx=flat?sens.x:0;sens.by=flat?sens.y:0;flash('Gyro: tilt the phone against the lean.')}
+}
+$('mode').addEventListener('pointerdown',e=>e.stopPropagation());
+$('mode').addEventListener('click',toggleMode);
+showMode();
+async function start(){
+  initAudio();
+  try{if(navigator.wakeLock)wake=await navigator.wakeLock.request('screen')}catch(e){}
+  await askSensors();
+  $('title').classList.add('hidden');$('over').classList.add('hidden');$('hud').classList.remove('hidden');
+  $('party').classList.add('hidden');$('shop').classList.add('hidden');stage.classList.remove('partyover');
+  stage.classList.toggle('party',S.kind==='party');applyMood();
+  reset();
+  if(!wantGyro){touchMode=true;showMode();begin();return}
+  if(sens.seen){toReady();return}
+  S.mode='wait';$('hint').textContent='';
+  setTimeout(()=>{ if(S.mode!=='wait')return;
+    if(sens.seen)toReady();else toStick(NOSENSOR) },700);
+}
+$('start').addEventListener('click',()=>{P.on=false;S.kind='shift';start()});
+$('bdaily').addEventListener('click',()=>{P.on=false;S.kind='daily';start()});
+$('again').addEventListener('click',()=>{initAudio();adBreak(()=>{
+  $('over').classList.add('hidden');$('hud').classList.remove('hidden');
+  if(touchMode||!sens.seen){touchMode=true;showMode();begin()}else{reset();toReady()}
+})});
+document.addEventListener('visibilitychange',async()=>{
+  if(document.visibilityState!=='visible'&&S.mode==='play')setPaused(true);
+  if(ac){try{(document.visibilityState==='visible'&&!S.paused)?ac.resume():ac.suspend()}catch(e){}}
+  if(document.visibilityState==='visible'&&wake){try{wake=await navigator.wakeLock.request('screen')}catch(e){}}
+});
+window.addEventListener('resize',layout);
+
+/* ---------- boot ---------- */
+function load(src){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=src})}
+/* ---------- character menu ---------- */
+const charImg={};
+for(const c of CHARS)if(c.crash){c.crashIm=[];c.crash.img.forEach((u,i)=>load(u).then(im=>{c.crashIm[i]=im}))}
+function loadChar(i){return Promise.all([load(CHARS[i].img),load(CHARS[i].legs)].concat(CHARS[i].parts.map(p=>p.faces
+  ?Promise.all(Object.keys(p.faces.img).map(k=>{if(k.indexOf('#')>0)FACE_PAIRS[k.split('#')[0]]=1;return load(p.faces.img[k]).then(im=>[k,im])})).then(a=>{const o={};for(const e of a)o[e[0]]=e[1];return o})
+  :load(p.img))))}
+function showChar(){
+  const c=CHARS[cur];
+  [...$('chars').children].forEach((card,i)=>{const b=card.firstElementChild;card.classList.toggle('on',i===cur);b.classList.toggle('on',i===cur);b.setAttribute('aria-pressed',String(i===cur))});
+  /* the original keeps his title photo; other characters show their own scene behind the title */
+  $('title').style.background=c.titleArt?'#140d09 url('+ASSET.title+') center 30%/cover no-repeat':'transparent';
+  stage.classList.toggle('hint-top',!!c.hintTop);
+}
+function pickChar(i){
+  if(S.mode!=='title')return;
+  if(i===cur)return;
+  cur=i;try{localStorage.setItem('platestack.char',CHARS[i].id)}catch(e){}
+  usePhoto(CHARS[i]);showChar();
+  money=recs[CHARS[i].id];$('pname').blur();renderHome();showBest();
+  waiterImg=legsImg=null;partImgs=[];layout();
+  (charImg[i]=charImg[i]||loadChar(i)).then(im=>{if(cur===i){waiterImg=im[0];legsImg=im[1];partImgs=im.slice(2)}});
+}
+CHARS.forEach((c,i)=>{const card=document.createElement('div');card.className='card';
+  const b=document.createElement('button');b.className='ch';b.style.backgroundImage='url('+c.thumb+')';
+  b.setAttribute('aria-label','Waiter '+(i+1));b.addEventListener('click',()=>pickChar(i));card.appendChild(b);
+  b.style.position='relative';b.innerHTML='<span class="lock"><svg viewBox="0 0 20 20"><path d="M5.5 8V6a4.5 4.5 0 0 1 9 0v2H16a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1zm2 0h5V6a2.5 2.5 0 0 0-5 0z"/></svg></span>';
+  for(const k of ['nm','wl','bs']){const d=document.createElement('div');d.className=k;card.appendChild(d)}
+  $('chars').appendChild(card)});
+showChar();
+/* name of the selected waiter: saved as you type, falls back to the default if left empty */
+$('pname').addEventListener('input',e=>{const v=e.target.value.replace(/\s+/g,' ').trim().slice(0,14);
+  money.name=v||blank(cur).name;saveMoney();renderHome()});
+$('pname').addEventListener('blur',e=>{e.target.value=money.name});
+$('pname').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()});
+for(const ev of ['pointerdown','keydown','keyup'])$('pname').addEventListener(ev,e=>e.stopPropagation());
+/* reset one waiter, after confirmation */
+let modalYes=null;
+function closeModal(){$('modal').classList.add('hidden')}
+$('preset').addEventListener('click',()=>{$('pname').blur();
+  $('myes').textContent='Reset';modalYes=()=>{recs[CHARS[cur].id]=blank(cur);money=recs[CHARS[cur].id];saveMoney();renderHome();showBest();closeModal()};
+  $('mq').textContent='Are you sure you want to reset '+money.name+'?';
+  $('md').textContent='His name, wallet ('+signed(money.bal)+'), best tower and plates-broken count go back to the start.';
+  $('modal').classList.remove('hidden')});
+$('mno').addEventListener('click',closeModal);
+$('myes').addEventListener('click',()=>{if(modalYes)modalYes()});
+/* leaderboard: three separate rankings. BOARD_SOURCE supplies the entries; today that is the waiters on this
+   device. An online service would return the same shape ({name,bal,best,broken,me}) from other players. */
+/* Google Play Games (Android app only, once its IDs are filled in): the wallet (whole dollars, never below 0),
+   the highest tower and all plates broken. Play Games keeps each player's highest value, so its wallet board is
+   the most a player has ever held. */
+function pgsOn(){try{return ANDROID&&!!Android.pgsReady&&Android.pgsReady()}catch(e){return false}}
+function pgsSubmit(){
+  if(!pgsOn())return;
+  const r=recs[CHARS[0].id];
+  try{Android.pgsSubmit(Math.max(0,Math.round(r.bal))+','+r.best+','+r.broken)}catch(e){}
+}
+let boardKey='bal';
+const BOARD_SOURCE=()=>CHARS.map((c,i)=>Object.assign({me:i===cur,locked:lockedChar(i)},recs[c.id])).filter(r=>!r.locked);
+function renderBoard(){
+  [...$('tabs').children].forEach(b=>b.classList.toggle('on',b.dataset.k===boardKey));
+  const rows=BOARD_SOURCE().sort((a,b)=>b[boardKey]-a[boardKey]),box=$('rows');box.textContent='';
+  rows.forEach((r,i)=>{const d=document.createElement('div');d.className='r'+(r.me?' me':'');
+    const n=document.createElement('i');n.textContent=String(i+1);const nm=document.createElement('span');nm.textContent=r.name;
+    const v=document.createElement('b');v.style.fontWeight='400';
+    if(boardKey==='bal'){v.textContent=signed(r.bal);v.className=tone(r.bal)}else v.textContent=String(r[boardKey]);
+    d.append(n,nm,v);box.appendChild(d)});
+  const world=pgsOn();$('bworld').style.display=world?'':'none';
+  $('bnote').textContent=world?'Your records on this phone. Rankings against other players open in Google Play Games.':'Your records on this phone.';
+}
+function openBoard(){if(S.mode==='play')setPaused(true);$('pname').blur();renderBoard();$('board').classList.remove('hidden')}
+$('lb').addEventListener('click',openBoard);$('lb2').addEventListener('click',openBoard);
+$('lb').addEventListener('pointerdown',e=>e.stopPropagation());
+$('bclose').addEventListener('click',()=>$('board').classList.add('hidden'));
+$('bworld').addEventListener('click',()=>{pgsSubmit();try{Android.pgsShow()}catch(e){}});
+[...$('tabs').children].forEach(b=>b.addEventListener('click',()=>{boardKey=b.dataset.k;renderBoard()}));
+/* pause and home */
+function setPaused(p){
+  if(p?(S.mode!=='play'||S.paused):!S.paused)return;
+  S.paused=p;$('paused').classList.toggle('hidden',!p);drag=null;
+  try{if(ac)p?ac.suspend():ac.resume()}catch(e){}
+  if(!p&&!touchMode&&Math.hypot(sens.x,sens.y)<.42){sens.bx=sens.x;sens.by=sens.y}   /* resume level with how the phone is held now */
+}
+function goHome(){                         /* leaving mid-round: no tip and no charge, the plates are simply put down */
+  stopAfter();S.paused=false;$('paused').classList.add('hidden');try{if(ac)ac.resume()}catch(e){}
+  P.on=false;S.kind='shift';hideHandover();stage.classList.remove('partyover','party');
+  clearTimeout(hintTimer);reset();S.mode='title';
+  $('over').classList.add('hidden');$('hud').classList.add('hidden');$('title').classList.remove('hidden');renderHome();
+}
+$('bpause').addEventListener('click',()=>setPaused(true));
+$('resume').addEventListener('click',()=>setPaused(false));
+for(const id of ['bhome','home3'])$(id).addEventListener('click',goHome);
+$('home2').addEventListener('click',()=>adBreak(goHome));
+/* ---------- ads and the Remove ads purchase (Android app only) ----------
+   Free with an occasional full-screen ad between rounds; a one-time purchase ("remove_ads") turns them off.
+   The app decides whether an ad is due. The page only asks as the player leaves the result screen,
+   and carries on once the ad is closed. In a browser or the iPhone project there are no ads and no shop. */
+function shopInfo(){try{if(window.Android&&Android.shopState){const p=String(Android.shopState()).split('|');return {shop:true,owned:p[0]==='1',price:p[1]||''}}}catch(e){}
+  return {shop:false,owned:true,price:''}}
+let adThen=null;
+function adBreak(fn){let showing=false;try{showing=!!(window.Android&&Android.adMaybe&&Android.adMaybe())}catch(e){}
+  if(showing)adThen=fn;else fn()}
+window.__adDone=()=>{const f=adThen;adThen=null;if(f)f()};
+function renderShop(){const s=shopInfo(),b=$('noads');b.style.display=s.shop&&!s.owned?'':'none';
+  b.textContent='Remove ads'+(s.price?' \u00b7 '+s.price:'');
+  let pv=false;try{pv=!!(window.Android&&Android.adPrivacyRequired&&Android.adPrivacyRequired())}catch(e){}
+  $('privacy').style.display=pv?'':'none'}
+window.__shop=renderShop;
+$('noads').addEventListener('click',()=>{$('pname').blur();try{Android.shopBuy()}catch(e){}});
+$('privacy').addEventListener('click',()=>{try{Android.adPrivacy()}catch(e){}});
+renderShop();setTimeout(renderShop,3000);
+/* ---------- party: pass the phone ----------
+   Pass the tray: one tower, handed to the next player every 5 plates. The game freezes for the hand-over; the next
+   player levels the phone (or, in joystick mode, just taps), then a 3-2-1 and play goes on. Whoever is holding it when
+   it falls takes a drop; fewest drops leads. Tallest tower: each player stacks a tower of their own in turn and the
+   tallest wins the round. Party rounds never touch the waiter's wallet, best tower, plates-broken count, the
+   achievements for those, or the leaderboards, and no ad shows until the party ends. */
+const P={on:false,mode:'pass',players:[],turn:0,since:0,round:1,loser:-1};
+const PASS_EVERY=5;
+let partyCfg={mode:'pass',names:['','']};
+try{const c=JSON.parse(localStorage.getItem('platestack.party')||'null');
+  if(c&&Array.isArray(c.names)&&c.names.length>=2)partyCfg={mode:c.mode==='tall'?'tall':'pass',names:c.names.slice(0,6).map(s=>String(s||'').slice(0,14))}}catch(e){}
+function saveParty(){try{localStorage.setItem('platestack.party',JSON.stringify(partyCfg))}catch(e){}}
+function renderPartySetup(){
+  [...$('pmode').children].forEach(b=>b.classList.toggle('on',b.dataset.m===partyCfg.mode));
+  $('phow').textContent=partyCfg.mode==='pass'?'One tower, passed round the table every 5 plates. Whoever is holding it when it falls takes the drop.'
+    :'Everyone builds a tower of their own, one after another. Tallest tower wins the round.';
+  const box=$('plist');box.textContent='';
+  partyCfg.names.forEach((nm,i)=>{const row=document.createElement('div');row.className='p';
+    const k=document.createElement('i');k.textContent=String(i+1);
+    const inp=document.createElement('input');inp.type='text';inp.maxLength=14;inp.placeholder='Player '+(i+1);inp.value=nm;
+    inp.autocomplete='off';inp.spellcheck=false;inp.setAttribute('autocapitalize','words');inp.setAttribute('aria-label','Player '+(i+1)+' name');
+    inp.addEventListener('input',()=>{partyCfg.names[i]=inp.value.replace(/\s+/g,' ').slice(0,14);saveParty()});
+    inp.addEventListener('keydown',e=>{if(e.key==='Enter')inp.blur()});
+    for(const ev of ['pointerdown','keydown','keyup'])inp.addEventListener(ev,e=>e.stopPropagation());
+    const x=document.createElement('button');x.className='x';x.textContent='×';x.setAttribute('aria-label','Remove player '+(i+1));
+    x.style.visibility=partyCfg.names.length>2?'':'hidden';
+    x.addEventListener('click',()=>{partyCfg.names.splice(i,1);saveParty();renderPartySetup()});
+    row.append(k,inp,x);box.appendChild(row)});
+  $('padd').style.display=partyCfg.names.length<6?'':'none';
+}
+$('bparty').addEventListener('click',()=>{$('pname').blur();renderPartySetup();$('party').classList.remove('hidden')});
+$('pback').addEventListener('click',()=>$('party').classList.add('hidden'));
+[...$('pmode').children].forEach(b=>b.addEventListener('click',()=>{partyCfg.mode=b.dataset.m;saveParty();renderPartySetup()}));
+$('padd').addEventListener('click',()=>{if(partyCfg.names.length>=6)return;partyCfg.names.push('');saveParty();renderPartySetup();
+  const ins=$('plist').querySelectorAll('input');ins[ins.length-1].focus()});
+$('pgo').addEventListener('click',()=>{initAudio();document.activeElement&&document.activeElement.blur&&document.activeElement.blur();
+  P.on=true;P.mode=partyCfg.mode;P.round=1;P.turn=0;P.since=0;P.loser=-1;
+  P.players=partyCfg.names.map((n,i)=>({name:String(n||'').trim()||('Player '+(i+1)),drops:0,wins:0,plates:0,score:-1}));
+  S.kind='party';stage.classList.add('party');$('party').classList.add('hidden');partyTurn()});
+let hgoAct=null,pnextAct=null;
+function showHandover(to,name,desc,act){
+  $('hto').textContent=to;$('hnm').textContent=name;$('hd').textContent=desc;$('hcd').textContent='';hgoAct=act;
+  stage.classList.remove('counting');$('handover').classList.remove('hidden')}
+function hideHandover(){$('handover').classList.add('hidden');stage.classList.remove('counting');$('hcd').textContent=''}
+$('hgo').addEventListener('click',()=>{const f=hgoAct;hgoAct=null;if(f)f()});
+for(const id of ['hgo','hend','pnext','pend','pshare'])$(id).addEventListener('pointerdown',e=>e.stopPropagation());
+function partyTurn(){                        /* a fresh tower for the player whose turn it is */
+  $('over').classList.add('hidden');stage.classList.remove('partyover');$('title').classList.add('hidden');
+  const p=P.players[P.turn],first=P.round===1&&(P.mode==='pass'||P.turn===0);
+  showHandover(P.mode==='pass'?(first?'First to hold the tray':'Starting the next tower'):(first?'First up':'Your turn'),p.name,
+    P.mode==='pass'?'Every 5 plates the tray goes to the next player.':'Stack it as high as you can.',()=>{hideHandover();start()})}
+function passOn(){                           /* freeze the tower and hand it to the next player */
+  S.mode='pass';drag=null;clearTimeout(hintTimer);$('hint').style.opacity=0;
+  P.turn=(P.turn+1)%P.players.length;P.since=0;
+  showHandover('Pass the tray to',P.players[P.turn].name,touchMode?'Careful with it. Tap when ready, then drag to tilt.':'Hold the phone flat like a tray, then tap.',()=>{
+    if(touchMode)countdown();else{S.mode='relevel';S.flat=0;stage.classList.add('counting');$('hint').style.opacity=1}})}
+function countdown(){S.mode='count';S.cd=1.5;stage.classList.add('counting');$('handover').classList.remove('hidden');$('hint').style.opacity=0}
+function partyCrash(n){
+  const pl=P.players[P.turn],tab=$('ptab');tab.textContent='';
+  const row=(name,val,hi)=>{const d=document.createElement('div');d.className='r'+(hi?' hi':'');const s=document.createElement('span');s.textContent=name;
+    const b=document.createElement('b');b.textContent=val;d.append(s,b);tab.appendChild(d)};
+  const head=(nm,rest)=>{const h=$('phead');h.textContent='';const b=document.createElement('b');b.textContent=nm;h.append(b,document.createTextNode(rest))};
+  if(P.mode==='pass'){pl.drops++;P.loser=P.turn;head(pl.name,' dropped it!');
+    const low=Math.min(...P.players.map(p=>p.drops));
+    P.players.slice().sort((a,b)=>a.drops-b.drops).forEach(p=>row(p.name,p.drops+(p.drops===1?' drop':' drops'),p.drops===low));
+    $('pnext').textContent='Next tower';pnextAct=()=>{P.turn=(P.loser+1)%P.players.length;P.since=0;P.round++;partyTurn()};ach('party');
+  }else{pl.score=n;
+    if(!P.players.every(p=>p.score>=0)){head(pl.name,': '+n+(n===1?' plate':' plates'));
+      P.players.filter(p=>p.score>=0).sort((a,b)=>b.score-a.score).forEach((p,i)=>row(p.name,p.score+(p.score===1?' plate':' plates'),i===0));
+      $('pnext').textContent='Pass to '+P.players[P.turn+1].name;pnextAct=()=>{P.turn++;partyTurn()};
+    }else{const top=Math.max(...P.players.map(p=>p.score)),win=P.players.filter(p=>p.score===top);win.forEach(p=>p.wins++);
+      if(win.length===1)head(win[0].name,' wins the round!');else head(win.map(p=>p.name).join(' & '),' tie!');
+      P.players.slice().sort((a,b)=>b.score-a.score).forEach(p=>row(p.name,p.score+' · '+p.wins+(p.wins===1?' win':' wins'),p.score===top));
+      $('pnext').textContent='Next round';pnextAct=()=>{P.players.forEach(p=>p.score=-1);P.turn=0;P.round++;partyTurn()};ach('party');
+    }
+  }
+}
+$('pnext').addEventListener('click',()=>{const f=pnextAct;pnextAct=null;if(f)f()});
+function endParty(){adBreak(goHome)}       /* the one place a party can be followed by an ad */
+$('pend').addEventListener('click',endParty);$('hend').addEventListener('click',endParty);
+
+/* ---------- the tips shop ----------
+   Tips are spent on looks only: plate styles, and the light in the room. The wallet goes down; the Wallet leaderboard
+   keeps the most a player has ever held, so spending never costs a ranking. Owned items stay owned. */
+const SHOP={plates:[{id:'classic',n:'Classic white',p:0},{id:'gold',n:'Gold rim',p:25},{id:'navy',n:'Navy band',p:50},
+    {id:'terra',n:'Terracotta',p:80},{id:'willow',n:'Blue willow',p:120},{id:'stone',n:'Black stoneware',p:200}],
+  moods:[{id:'evening',n:'Evening',p:0},{id:'late',n:'Late service',p:150},{id:'brunch',n:'Sunday brunch',p:300}]};
+const MOOD_FILTER={late:'brightness(.8) sepia(.32) saturate(1.18) contrast(1.06)',brunch:'brightness(1.12) saturate(.88) contrast(.94) hue-rotate(-8deg)'};
+let owned={own:{classic:1,evening:1},plate:'classic',mood:'evening'};
+try{const s=JSON.parse(localStorage.getItem('platestack.shop')||'null');if(s&&s.own){owned.own=Object.assign({classic:1,evening:1},s.own);
+  if(owned.own[s.plate])owned.plate=s.plate;if(owned.own[s.mood])owned.mood=s.mood}}catch(e){}
+function saveShop(){try{localStorage.setItem('platestack.shop',JSON.stringify(owned))}catch(e){}}
+function moodFilter(){return MOOD_FILTER[owned.mood]||'none'}
+function applyMood(){stage.classList.toggle('mood-late',owned.mood==='late');stage.classList.toggle('mood-brunch',owned.mood==='brunch')}
+function applyLook(){applyMood();setPlate(owned.plate)}
+function renderShopUI(){
+  const sb=$('shopbal');sb.textContent='';const b=document.createElement('b');b.style.fontWeight='400';
+  b.textContent=signed(money.bal);b.className=tone(money.bal);sb.append(document.createTextNode('Your tips  '),b);
+  const fill=(list,box,kind)=>{box.textContent='';for(const it of list){
+    const own=!!owned.own[it.id],sel=owned[kind]===it.id,short=!own&&money.bal<it.p;
+    const el=document.createElement('button');el.className='item'+(kind==='mood'?' mood':'')+(sel?' on':'')+(short?' short':'');
+    const cv=document.createElement('canvas');
+    if(kind==='plate'){cv.width=cv.height=150;if(plateImg)cv.getContext('2d').drawImage(styledPlate(plateImg,it.id),0,0,150,150)}
+    else{cv.width=120;cv.height=160;const g=cv.getContext('2d');if(sceneImg){g.filter=MOOD_FILTER[it.id]||'none';g.drawImage(sceneImg,250,760,600,800,0,0,120,160)}}
+    const n=document.createElement('div');n.className='n';n.textContent=it.n;
+    const pr=document.createElement('div');pr.className='pr';pr.textContent=own?(sel?'In use':'Use'):usd(it.p);
+    el.append(cv,n,pr);el.addEventListener('click',()=>buyOrUse(kind,it));box.appendChild(el)}};
+  fill(SHOP.plates,$('gplates'),'plate');fill(SHOP.moods,$('gmoods'),'mood');
+}
+let shopMsgT=0;
+function buyOrUse(kind,it){
+  if(owned.own[it.id]){owned[kind]=it.id;saveShop();applyLook();renderShopUI();return}
+  if(money.bal<it.p){$('shopbal').textContent='You need '+usd(it.p-Math.max(0,money.bal))+' more in tips for '+it.n+'.';
+    clearTimeout(shopMsgT);shopMsgT=setTimeout(renderShopUI,2400);return}
+  $('myes').textContent='Buy';
+  modalYes=()=>{closeModal();if(money.bal<it.p)return;money.bal-=it.p;saveMoney();owned.own[it.id]=1;owned[kind]=it.id;saveShop();applyLook();renderHome();renderShopUI()};
+  $('mq').textContent='Buy '+it.n+' for '+usd(it.p)+'?';
+  $('md').textContent='Paid from '+money.name+'’s tips ('+signed(money.bal)+'). Yours to keep.';
+  $('modal').classList.remove('hidden')}
+$('bshop').addEventListener('click',()=>{$('pname').blur();renderShopUI();$('shop').classList.remove('hidden')});
+$('sclose').addEventListener('click',()=>$('shop').classList.add('hidden'));
+
+/* ---------- achievements (Google Play Games) ----------
+   Also kept on the phone and sent again at start-up, so any earned while signed out still reach Play Games. */
+let achDone={};try{achDone=JSON.parse(localStorage.getItem('platestack.ach')||'{}')||{}}catch(e){}
+function ach(k){if(achDone[k])return;achDone[k]=1;try{localStorage.setItem('platestack.ach',JSON.stringify(achDone))}catch(e){}
+  if(pgsOn())try{Android.pgsUnlock(k)}catch(e){}}
+function achievementsAfter(n,r,wasNeg){
+  if(r.tip>0)ach('first_tip');if(n>=10)ach('plates_10');if(n>=25)ach('plates_25');if(n>=50)ach('plates_50');
+  if(money.broken>=100)ach('broken_100');if(money.broken>=1000)ach('broken_1000');
+  if(wasNeg&&money.bal>0)ach('debt_free');if(money.bal>=100)ach('wallet_100');if(r.streak>=3)ach('hot_streak')}
+function pgsDaily(n){if(pgsOn())try{Android.pgsDaily(String(n))}catch(e){}}
+setTimeout(()=>{const k=Object.keys(achDone);if(k.length&&pgsOn())try{Android.pgsUnlock(k.join(','))}catch(e){}},5000);
+
+/* ---------- rewarded ad: double this round's tips ----------
+   Android only, entirely optional, offered only after a round that earned tips, once per round. */
+let lastRound=null;
+function rewardOk(){try{return !!(window.Android&&Android.rewardReady&&Android.rewardReady())}catch(e){return false}}
+function renderReward(){const b=$('reward'),ok=!!lastRound&&lastRound.tip>0&&!lastRound.doubled&&S.kind!=='party'&&rewardOk();
+  b.style.display=ok?'':'none';if(ok)b.textContent='▶  Watch an ad: double your tips (+'+usd(lastRound.tip)+')'}
+$('reward').addEventListener('click',()=>{if(!lastRound||lastRound.doubled)return;$('reward').disabled=true;
+  try{Android.rewardShow()}catch(e){$('reward').disabled=false}});
+window.__reward=ok=>{$('reward').disabled=false;
+  if(ok&&lastRound&&!lastRound.doubled){lastRound.doubled=true;money.bal+=lastRound.tip;lastRound.net+=lastRound.tip;saveMoney();
+    const e=$('mnet');e.textContent=(lastRound.net>0?'+':'')+usd(lastRound.net);e.className='net '+(lastRound.net>0?'up':lastRound.net<0?'down':'');
+    $('mnote').textContent='Tips doubled — '+usd(lastRound.tip)+' extra';showMoney();pgsSubmit();if(money.bal>=100)ach('wallet_100')}
+  renderReward()};
+
+/* ---------- sharing the crash ----------
+   During a round, small snapshots of the screen (15 a second) are kept for the last three seconds; from the crash they
+   keep coming until the result screen. "Share the crash" plays them into a short MP4 with a caption, or makes a still
+   picture where the phone cannot record MP4, and hands it to the phone's share sheet. */
+const CLIP={fps:15,keep:3,frames:[],next:0,cv:null,busy:false,round:0};
+function clipTick(now){
+  const m=S.mode;if(m!=='play'&&m!=='crash')return;if(now<CLIP.next)return;CLIP.next=now+1000/CLIP.fps;
+  if(!CLIP.cv)CLIP.cv=document.createElement('canvas');
+  const cv=CLIP.cv,cw=360,ch=Math.round(360*H/W/2)*2;if(cv.width!==cw||cv.height!==ch){cv.width=cw;cv.height=ch}
+  const g=cv.getContext('2d');g.filter=moodFilter();g.drawImage(bgC,0,0,cw,ch);g.drawImage(fxC,0,0,cw,ch);g.filter='none';
+  const t=S.time,rd=CLIP.round,crash=m==='crash';
+  cv.toBlob(b=>{if(!b||rd!==CLIP.round)return;CLIP.frames.push({t,b,crash});
+    if(!crash)while(CLIP.frames.length&&CLIP.frames[0].t<t-CLIP.keep)CLIP.frames.shift()},'image/jpeg',.72);
+}
+function clipCaption(g,w,h,n){
+  const bar=h*.16,gr=g.createLinearGradient(0,h-bar*1.6,0,h);gr.addColorStop(0,'rgba(15,9,6,0)');gr.addColorStop(1,'rgba(15,9,6,.88)');
+  g.fillStyle=gr;g.fillRect(0,h-bar*1.6,w,bar*1.6);g.textAlign='center';g.textBaseline='alphabetic';
+  g.fillStyle='#e9b872';g.font=Math.round(w*.042)+'px Georgia, serif';g.fillText('P L A T E S T A C K',w/2,h-bar*.62);
+  g.fillStyle='#f7efe0';g.font=Math.round(w*.064)+'px Georgia, serif';g.fillText('I carried '+n+' plate'+(n===1?'':'s'),w/2,h-bar*.2)}
+async function makeVideo(frames,n,type){
+  const bm=await Promise.all(frames.map(f=>createImageBitmap(f.b))),w=bm[0].width,h=bm[0].height;
+  const cv=document.createElement('canvas');cv.width=w;cv.height=h;const g=cv.getContext('2d');
+  const st=cv.captureStream(30),rec=new MediaRecorder(st,{mimeType:type,videoBitsPerSecond:2500000}),parts=[];
+  rec.ondataavailable=e=>{if(e.data&&e.data.size)parts.push(e.data)};const stopped=new Promise(r=>{rec.onstop=r});
+  const t0=frames[0].t,span=frames[frames.length-1].t-t0,hold=.8,draw=i=>{g.drawImage(bm[i],0,0);clipCaption(g,w,h,n)};
+  draw(0);rec.start(100);const s0=performance.now();
+  await new Promise(res=>{const step=()=>{const el=(performance.now()-s0)/1000;let i=0;while(i<frames.length-1&&frames[i+1].t-t0<=el)i++;draw(i);
+    if(el<span+hold)requestAnimationFrame(step);else res()};requestAnimationFrame(step)});
+  rec.stop();await stopped;st.getTracks().forEach(t=>t.stop());bm.forEach(b=>b.close&&b.close());
+  return new Blob(parts,{type:'video/mp4'})}
+async function makeStill(frames,n){
+  const shock=frames.find(f=>f.crash),pick=frames.filter(f=>!shock||f.t<=shock.t+1.1).pop()||frames[frames.length-1];
+  const bm=await createImageBitmap(pick.b),cv=document.createElement('canvas');cv.width=bm.width;cv.height=bm.height;const g=cv.getContext('2d');
+  g.drawImage(bm,0,0);clipCaption(g,cv.width,cv.height,n);return await new Promise(r=>cv.toBlob(r,'image/jpeg',.9))}
+async function shareBlob(blob,mime,name,text){
+  if(window.Android&&Android.shareFile){const b64=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(String(fr.result).split(',')[1]||'');fr.readAsDataURL(blob)});
+    Android.shareFile(b64,mime,name,text);return}
+  try{const file=new File([blob],name,{type:mime});if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text});return}}
+  catch(e){if(e&&e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+const STORE_URL='https://play.google.com/store/apps/details?id=com.platestack.game';
+let lastClip=null;
+async function shareCrash(btn){
+  if(CLIP.busy)return;const frames=CLIP.frames.slice().sort((a,b)=>a.t-b.t);if(!frames.length)return;
+  CLIP.busy=true;const label=btn.textContent;btn.textContent='Making your clip…';btn.disabled=true;
+  const n=+$('final').textContent||0,text='I carried '+n+' plate'+(n===1?'':'s')+' before it all came down — Platestack '+STORE_URL;
+  try{const mp4=window.MediaRecorder&&MediaRecorder.isTypeSupported&&HTMLCanvasElement.prototype.captureStream&&
+      ['video/mp4;codecs=avc1.42E01E','video/mp4;codecs=avc1','video/mp4'].find(t=>MediaRecorder.isTypeSupported(t));
+    let blob=null,mime='video/mp4',name='platestack-'+n+'-plates.mp4';
+    if(mp4)blob=await makeVideo(frames,n,mp4);
+    if(!blob||!blob.size){blob=await makeStill(frames,n);mime='image/jpeg';name='platestack-'+n+'-plates.jpg'}
+    lastClip={mime,size:blob.size,name};
+    if(blob&&blob.size)await shareBlob(blob,mime,name,text);
+  }catch(e){lastClip={error:String(e)}}
+  CLIP.busy=false;btn.disabled=false;btn.textContent=label}
+$('share').addEventListener('click',()=>shareCrash($('share')));
+$('pshare').addEventListener('click',()=>shareCrash($('pshare')));
+
+for(const id of ['bpause','bhome'])$(id).addEventListener('pointerdown',e=>e.stopPropagation());
+showBest();showMoney();layout();applyMood();
+Promise.all([load(ASSET.scene),charImg[cur]=loadChar(cur),load(ASSET.plate),load(ASSET.floor)]).then(([sc,wt,pl,fl])=>{
+  sceneImg=sc;waiterImg=wt[0];legsImg=wt[1];partImgs=wt.slice(2);floorImg=fl;plateImg=pl;setPlate(owned.plate);layout();reset();requestAnimationFrame(frame);
+});
+window.PS={P,CLIP,reset,rng:()=>[DR(),DR(),ER()],owned:()=>owned,achDone:()=>achDone,daily:()=>dailyNow(),lastClip:()=>lastClip,lastRound:()=>lastRound,face,ambReady:()=>ambIm.length,sway,get money(){return money},recs:()=>recs,tipFor,settle,char:()=>CHARS[cur].id,geo:()=>({Rpx,Cx,Cy,W,H,G}),afterLog:()=>afterLog,afterN:()=>Object.keys(afterBuf).length,V,voices:()=>Object.keys(voiceBuf).length,S,setTilt:t=>{override=t},N,audio:()=>({amb:!!ambBuf,brk:!!brkBuf,ambOn,state:ac&&ac.state,ad:ambBuf&&ambBuf.duration,bd:brkBuf&&brkBuf.duration})};
+</script>
+</body>
+</html>
